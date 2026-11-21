@@ -8,14 +8,15 @@
 /* ── Material Symbols (self-hosted subset) ──
    Only the icons the site uses, at one fixed style: ~27KB instead of the ~310KB
    variable font from Google. Rebuild with `node scripts/build-icon-font.mjs`
-   after adding an icon. `block` plus the fixed 1em box means the ligature name
-   ("arrow_forward") is never painted as text while the font loads, so icons
-   can't push the layout around when they swap in. */
+   after adding an icon. The file is preloaded by both layouts, so it is almost
+   always ready before first paint. `swap` (not `block`) keeps text from being
+   held back on a slow connection (Lighthouse "font display"); the fixed 1em
+   clipped box means a late swap still can't push the layout around. */
 @font-face {
   font-family: 'Material Symbols Outlined';
   font-style: normal;
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
   src: url('../assets/fonts/material-symbols-subset.woff2') format('woff2');
 }
 .material-symbols-outlined {
@@ -1086,4 +1087,13 @@ body.rtl h1, body.rtl h2 { text-wrap: initial; line-height: 1.3; font-family: 'I
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Text for screen readers and crawlers only, e.g. the subject of a "Learn more" link. */
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
 }

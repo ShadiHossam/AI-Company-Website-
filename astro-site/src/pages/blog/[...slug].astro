@@ -5,6 +5,7 @@ import { todayInDubai, updatedAfterPublish } from '../../lib/scheduledPosts';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
 import { marked } from 'marked';
 import { sanitizeRichText } from '../../lib/sanitize';
+import { addImageDimensions } from '../../lib/imageDims';
 import { isArabicOnlyPost } from '../../lib/post-lang';
 import { pruneUnpublishedLinks, localiseBlogLinks, stripTrailingSlashes, pruneMissingPageLinks } from '../../lib/deadLinks';
 import { getLiveBlogIndex } from '../../lib/liveBlogPaths';
@@ -137,7 +138,7 @@ try {
     // still has to be checked against what is actually published.
     bodyHtml = pruneUnpublishedLinks(
       localiseBlogLinks(
-        pruneMissingPageLinks(stripTrailingSlashes(sanitizeRichText(await marked(dbPost.body_markdown ?? ''))), routeExists),
+        pruneMissingPageLinks(stripTrailingSlashes(await addImageDimensions(sanitizeRichText(await marked(dbPost.body_markdown ?? '')))), routeExists),
         'en',
         (path) => livePaths.has(path),
         (path) => twins.get(path),
