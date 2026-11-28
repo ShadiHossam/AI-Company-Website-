@@ -18,14 +18,16 @@ export interface BlogListRow {
 // memory. Every ?page=/?category=/?q= variant used to re-run that full query, so
 // a crawler walking the variants hit the database once per URL. One shared list,
 // cached for 2 minutes, serves both indexes.
+// Once the 2 minutes are up, the old list is still served at once while a
+// single background refresh runs, so a visitor never waits on the database
+// unless there is no list at all (first request after the app starts).
 // Returns null when the database can't be read and there is no earlier list.
 let cache: { rows: BlogListRow[]; exp: number } | null = null;
+let inflight: Promise<BlogListRow[] | null> | null = null;
 const TTL = 120_000;
 
-export async function getPublishedPostList(): Promise<BlogListRow[] | null> {
+async function refresh(): Promise<BlogListRow[] | null> {
   const now = Date.now();
-  if (cache && now < cache.exp) return cache.rows;
-
   try {
     const { data, error } = await getSupabaseAdmin()
       .from('blog_posts')
@@ -48,6 +50,24 @@ export async function getPublishedPostList(): Promise<BlogListRow[] | null> {
   }
 }
 
+function startRefresh(): Promise<BlogListRow[] | null> {
+  if (!inflight) {
+    inflight = refresh().finally(() => {
+      inflight = null;
+    });
+  }
+  return inflight;
+}
+
+export async function getPublishedPostList(): Promise<BlogListRow[] | null> {
+  if (cache) {
+    if (Date.now() >= cache.exp) void startRefresh();
+    return cache.rows;
+  }
+  return startRefresh();
+}
+
 export function __resetBlogListForTest() {
   cache = null;
+  inflight = null;
 }

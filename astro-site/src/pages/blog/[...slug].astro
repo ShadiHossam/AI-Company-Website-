@@ -11,6 +11,8 @@ import { pruneUnpublishedLinks, localiseBlogLinks, stripTrailingSlashes, pruneMi
 import { getLiveBlogIndex } from '../../lib/liveBlogPaths';
 import { routeExists } from '../../lib/routes';
 import { postPath, postSection } from '../../lib/postPaths';
+import { processArticleFaq } from '../../lib/articleFaq';
+import { rankRelated, type RelatedPost, type RelatedCandidate } from '../../lib/relatedPosts';
 
 const { slug } = Astro.params;
 
@@ -28,14 +30,6 @@ Astro.response.headers.set('Cache-Control', 's-maxage=1800, stale-while-revalida
 interface KeyPoint {
   heading: string;
   body: string;
-}
-
-interface RelatedPost {
-  title: string;
-  slug: string;
-  category: string;
-  image?: string;
-  imageAlt?: string;
 }
 
 interface DbPost {
@@ -68,6 +62,8 @@ let relatedPosts: RelatedPost[] = [];
 // written Arabic post linked as its twin. null means there is none, which stops
 // BaseLayout from guessing one from the route table.
 let arPath: string | null = null;
+let faqSchema: object | null = null;
+let bodyEndsWithCta = false;
 
 // Set when the row turns out to be an Arabic-only article. The redirect is
 // issued after the try/catch rather than inside it so the DB fallback path
@@ -114,21 +110,29 @@ try {
   } else if (!error && data) {
     dbPost = data as DbPost;
 
-    // Related posts: same category, different slug, max 3. The status filter is
-    // load-bearing: without it a scheduled/draft post could be surfaced as a
-    // "related" link before it is published. Fetched in parallel with the live
-    // paths rather than one after another.
-    const relatedQuery = supabase
+    // Related posts: candidates from the same category plus the newest posts
+    // site-wide, ranked by shared title words (lib/relatedPosts). The status
+    // filter is load-bearing: without it a scheduled/draft post could be
+    // surfaced as a "related" link before it is published. Fetched in parallel
+    // with the live paths rather than one after another.
+    const relatedColumns = 'title, slug, category, og_image, og_image_alt, pub_date, lang';
+    const liveRows = () => supabase
       .from('blog_posts')
-      .select('title, slug, category, og_image, og_image_alt')
+      .select(relatedColumns)
       .eq('status', 'published')
       .lte('pub_date', todayInDubai())
       .is('deleted_at', null)
-      .eq('category', dbPost.category)
       .eq('lang', 'en')
       .neq('slug', slug!)
-      .limit(3);
-    const [{ paths: livePaths, twins }, { data: related }] = await Promise.all([getLiveBlogIndex(), relatedQuery]);
+      .order('pub_date', { ascending: false });
+    const [{ paths: livePaths, twins }, { data: sameCategory }, { data: recent }] = await Promise.all([
+      getLiveBlogIndex(),
+      liveRows().eq('category', dbPost.category).limit(60),
+      liveRows().limit(150),
+    ]);
+    const candidates = [...(sameCategory ?? []), ...(recent ?? [])]
+      // Arabic-only posts 301 to /ar/blog, so they are not related reading here.
+      .filter((r) => !isArabicOnlyPost(r)) as RelatedCandidate[];
 
     // Article bodies cross-link posts that are still in the publishing queue.
     // Left alone those render as real links to URLs that do not exist, which
@@ -145,23 +149,19 @@ try {
       ),
       (path) => livePaths.has(path),
     );
+    // Numbers the FAQ questions and builds FAQPage JSON-LD from them.
+    ({ html: bodyHtml, faqSchema, endsWithCta: bodyEndsWithCta } = processArticleFaq(bodyHtml));
     arPath = dbPost.ar_title ? postPath(dbPost.slug, 'ar') : twins.get(postPath(dbPost.slug, 'en')) ?? null;
     pubDate = dbPost.pub_date ? new Date(dbPost.pub_date) : new Date();
     updatedDate = updatedAfterPublish(dbPost.updated_at, dbPost.pub_date);
 
-    // blog_posts has no cover_image column (selecting it fails the whole query),
-    // so use og_image and skip the generic social card, which keeps the gradient.
-    type RelatedRow = { title: string; slug: string; category: string; og_image: string | null; og_image_alt: string | null };
-    relatedPosts = ((related ?? []) as RelatedRow[]).map((r) => {
-      const og = r.og_image && r.og_image !== '/assets/og-blog.jpg' ? r.og_image : undefined;
-      return {
-        title: r.title,
-        slug: r.slug,
-        category: r.category,
-        image: og,
-        imageAlt: r.og_image_alt ?? r.title,
-      };
-    });
+    // blog_posts has no cover_image column, so cards use og_image and skip the
+    // generic social card (rankRelated drops it), which keeps the gradient.
+    relatedPosts = rankRelated(
+      { slug: dbPost.slug, title: dbPost.title, category: dbPost.category },
+      candidates,
+      7,
+    );
   }
 } catch {
   // fall through to content collection
@@ -210,7 +210,7 @@ if (!dbPost) {
       // Related posts from content collection (same category)
       relatedPosts = posts
         .filter(p => p.id !== slug && p.data.category === collectionCategory)
-        .slice(0, 3)
+        .slice(0, 7)
         .map(p => ({ title: p.data.title, slug: p.id, category: p.data.category, image: p.data.coverImage }));
     } else {
       return dbUnavailable ? unavailable() : await notFound();
@@ -239,18 +239,11 @@ if (!dbPost) {
     relatedPosts={relatedPosts}
     arPath={arPath}
     noindex={dbPost.noindex ?? false}
+    faqSchema={faqSchema}
+    bodyEndsWithCta={bodyEndsWithCta}
+    listSchemaHtml={bodyHtml}
   >
     <Fragment set:html={bodyHtml} />
-    <div class="native-share-widget" id="native-share-widget">
-      <div class="nsw-text">
-        <strong>Found this useful?</strong>
-        <span>Share it with your team.</span>
-      </div>
-      <button type="button" class="nsw-btn" id="native-share-btn">
-        <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;" data-icon="ios_share"></span>
-        <span id="native-share-btn-label">Share this article</span>
-      </button>
-    </div>
   </ArticleLayout>
 ) : (
   <ArticleLayout
@@ -267,69 +260,5 @@ if (!dbPost) {
     relatedPosts={relatedPosts}
   >
     {CollectionContent && <CollectionContent />}
-    <div class="native-share-widget" id="native-share-widget">
-      <div class="nsw-text">
-        <strong>Found this useful?</strong>
-        <span>Share it with your team.</span>
-      </div>
-      <button type="button" class="nsw-btn" id="native-share-btn">
-        <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;" data-icon="ios_share"></span>
-        <span id="native-share-btn-label">Share this article</span>
-      </button>
-    </div>
   </ArticleLayout>
 )}
-
-<style>
-  .native-share-widget {
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-    background: linear-gradient(135deg, rgba(0,227,253,0.06), rgba(0,104,117,0.03));
-    border: 1px solid rgba(0,104,117,0.14); border-radius: 16px;
-    padding: 1.25rem 1.5rem; margin: 2.5rem 0 0;
-  }
-  .nsw-text { display: flex; flex-direction: column; gap: 2px; }
-  .nsw-text strong { color: #00253b; font-size: 0.9375rem; }
-  .nsw-text span { color: #42474e; font-size: 0.8125rem; }
-  .nsw-btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    background: #00253b; color: #fff; font-weight: 700; font-size: 0.875rem;
-    padding: 11px 20px; border-radius: 9px; border: none; cursor: pointer;
-    font-family: inherit; transition: background 0.2s, transform 0.15s;
-    flex-shrink: 0;
-  }
-  .nsw-btn:hover { background: #003a57; transform: translateY(-1px); }
-  .nsw-btn:focus-visible { outline: 3px solid #006875; outline-offset: 3px; }
-</style>
-
-<script>
-  const shareBtn = document.getElementById('native-share-btn');
-  const shareLabel = document.getElementById('native-share-btn-label');
-
-  if (shareBtn) {
-    shareBtn.addEventListener('click', async () => {
-      const shareData = { title: document.title, url: window.location.href };
-
-      if (navigator.share) {
-        try {
-          await navigator.share(shareData);
-          return;
-        } catch {
-          // user cancelled the native share sheet, fall through to clipboard
-        }
-      }
-
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        if (shareLabel) {
-          const original = shareLabel.textContent;
-          shareLabel.textContent = 'Link copied!';
-          setTimeout(() => {
-            if (shareLabel) shareLabel.textContent = original;
-          }, 2000);
-        }
-      } catch {
-        // clipboard access unavailable, nothing more we can do silently
-      }
-    });
-  }
-</script>

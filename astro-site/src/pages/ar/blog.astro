@@ -5,6 +5,7 @@ import ArBaseLayout from '../../layouts/ArBaseLayout.astro';
 import { getPublishedPostList } from '../../lib/blogList';
 import { BLOG_CATEGORIES, categoryBySlug, categoryGroup, categoryLabel } from '../../lib/blogCategories';
 import PageHero from '../../components/PageHero.astro';
+import BlogPagination from '../../components/BlogPagination.astro';
 
 Astro.response.headers.set('Cache-Control', 's-maxage=900, stale-while-revalidate=3600');
 
@@ -112,7 +113,7 @@ const blogLdJson = [
   title={pageTitle}
   description={pageDescription}
   canonicalPath={canonicalPath}
-  enPath="/blog"
+  enPath={page === 1 && !query ? canonicalPath.slice(3) : null}
   ogImage="/assets/og-blog.jpg"
   ldJson={blogLdJson}
   prevPath={prevPath}
@@ -201,25 +202,13 @@ const blogLdJson = [
                   <a href={postPath(post.slug, 'ar')}>{post.ar_title}</a>
                 </h3>
                 <p class="blog-card-excerpt">{post.ar_description}</p>
-                <a href={postPath(post.slug, 'ar')} class="blog-card-link">
-                  اقرأ المزيد ←
-                </a>
+                <span class="blog-card-link" aria-hidden="true">اقرأ المزيد ←</span>
               </div>
             </article>
           ))}
         </div>
 
-        {totalPages > 1 && (
-          <nav class="pagination" aria-label="صفحات المدونة">
-            {nextPath
-              ? <a href={nextPath} rel="next" class="pagination-step">← الأقدم</a>
-              : <span class="pagination-step is-disabled" aria-hidden="true">← الأقدم</span>}
-            <span class="pagination-count">صفحة {page} من {totalPages}</span>
-            {prevPath
-              ? <a href={prevPath} rel="prev" class="pagination-step">الأحدث →</a>
-              : <span class="pagination-step is-disabled" aria-hidden="true">الأحدث →</span>}
-          </nav>
-        )}
+        <BlogPagination page={page} totalPages={totalPages} href={(n) => pageHref(n)} lang="ar" />
       </div>
     ) : (
       <div>
@@ -271,7 +260,7 @@ const blogLdJson = [
 <style>
 .blog-card {
   background:#fff; border:1px solid rgba(0,37,59,0.08); border-radius:var(--radius-lg);
-  overflow:hidden; display:flex; flex-direction:column;
+  overflow:hidden; display:flex; flex-direction:column; position:relative;
   box-shadow:var(--shadow-card);
   transition:transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s;
 }
@@ -290,17 +279,30 @@ const blogLdJson = [
 .blog-card-date { font-size:0.75rem; color:#72787e; font-variant-numeric:tabular-nums; }
 .blog-card-title { font-size:1.0625rem; font-weight:700; color:#00253b; margin-bottom:0.625rem; line-height:1.42; letter-spacing:-0.015em; }
 .blog-card-title a { color:inherit; text-decoration:none; transition:color .2s; }
-.blog-card-title a:hover { color:#006875; }
+.blog-card-title a:hover, .blog-card:hover .blog-card-title a { color:#006875; }
+/* The title link stretches over the whole card, so a click anywhere opens the post
+   while screen readers still hear one link per card. */
+.blog-card-title a::after { content:''; position:absolute; inset:0; z-index:1; }
+.blog-card-title a:focus-visible { outline:none; }
+.blog-card:has(.blog-card-title a:focus-visible) { outline:3px solid #006875; outline-offset:3px; }
 .blog-card-excerpt { color:#72787e; font-size:0.875rem; line-height:1.65; margin:0 0 1.125rem; }
 .blog-card-link { font-size:0.8125rem; font-weight:700; color:#006875; text-decoration:none; margin-top:auto; align-self:flex-start; transition:transform .25s var(--ease), color .2s; }
-.blog-card-link:hover { color:#004f58; transform:translateX(-3px); }
+.blog-card:hover .blog-card-link { color:#004f58; transform:translateX(-3px); }
 .tag { display:inline-flex; align-items:center; padding:3px 12px; border-radius:100px; font-size:0.75rem; font-weight:600; }
 .tag-coming { background:rgba(245,158,11,0.12); color:#d97706; border:1px solid rgba(245,158,11,0.25); }
 .tag-teal { background:rgba(0,104,117,0.10); color:#004f58; border:1px solid rgba(0,104,117,0.20); }
-.filter-bar { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; max-width:900px; margin:0 auto 2.5rem; }
+/* One row of chips. Narrow screens scroll it sideways instead of wrapping. */
+.filter-bar {
+  display:flex; flex-wrap:nowrap; gap:8px; margin:0 auto 2.5rem; padding:6px 4px 10px;
+  overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-padding-inline:16px;
+}
+.filter-bar::-webkit-scrollbar { display:none; }
+/* Auto margins centre the row when it fits and keep the first chip reachable when it overflows. */
+.filter-btn:first-child { margin-inline-start:auto; }
+.filter-btn:last-child { margin-inline-end:auto; }
 .filter-btn {
   display:inline-block; text-decoration:none; white-space:nowrap;
-  padding:7px 18px; border-radius:100px; font-size:0.875rem; font-weight:600;
+  flex-shrink:0; padding:7px 16px; border-radius:100px; font-size:0.875rem; font-weight:600;
   border:1px solid rgba(0,37,59,0.16); background:#fff; color:#42474e;
   box-shadow:0 1px 2px rgba(0,37,59,0.04);
   transition:color .2s, border-color .2s, background .2s, transform .2s var(--ease), box-shadow .2s var(--ease);
@@ -334,19 +336,13 @@ const blogLdJson = [
   border: 1px solid #006875; border-radius: 6px; background: #fff; color: #006875;
 }
 
-.pagination {
-  display: flex; align-items: center; justify-content: center;
-  gap: 1.5rem; margin-top: 3.5rem;
-  padding-top: 2rem; border-top: 1px solid #dfe4e8;
-}
-.pagination-step {
-  font-weight: 600; font-size: 0.9375rem; text-decoration: none;
-  color: #006875; padding: 0.55rem 1.1rem;
-  border: 1px solid #cfdada; border-radius: 999px;
-  transition: background 0.15s, border-color 0.15s;
-}
-a.pagination-step:hover { background: rgba(0,104,117,0.08); border-color: #006875; }
-.pagination-step.is-disabled { color: #a6b0b4; border-color: #e6eaec; }
-.pagination-count { font-size: 0.875rem; color: #72787e; font-variant-numeric: tabular-nums; }
 </style>
 
+<script>
+  // On a phone the active chip can sit off-screen in the scrolling row.
+  const bar = document.querySelector<HTMLElement>('.filter-bar');
+  const active = bar?.querySelector<HTMLElement>('.filter-btn.active');
+  if (bar && active && bar.scrollWidth > bar.clientWidth) {
+    bar.scrollLeft += active.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - active.offsetWidth) / 2;
+  }
+</script>

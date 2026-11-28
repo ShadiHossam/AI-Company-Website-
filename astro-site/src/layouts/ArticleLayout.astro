@@ -1,24 +1,23 @@
 ---
 import { authorPhoto } from '../lib/authors';
 import BaseLayout from './BaseLayout.astro';
+import ArBaseLayout from './ArBaseLayout.astro';
 import { withBrand } from '../lib/titles';
 import { categoryGroup, categoryLabel } from '../lib/blogCategories';
 import { postPath, postSection, SECTION_META } from '../lib/postPaths';
+import { prepareArticleBody } from '../lib/articleBody';
+import { articleListEntry, buildArticleListSchema } from '../lib/articleLists';
+import type { Takeaways } from '../lib/takeaways';
+import type { RelatedPost } from '../lib/relatedPosts';
 
 interface KeyPoint {
   heading: string;
   body: string;
 }
 
-interface RelatedPost {
-  title: string;
-  slug: string;
-  category: string;
-  image?: string;
-  imageAlt?: string;
-}
-
 interface Props {
+  /** Page language. The Arabic article route uses this same layout. */
+  lang?: 'en' | 'ar';
   /** The <title> text (a post's meta_title when it has one). */
   title: string;
   /** The visible headline. Defaults to title; pass the post title when title is an SEO variant. */
@@ -33,14 +32,25 @@ interface Props {
   coverAlt?: string;
   coverTitle?: string;
   authorName?: string;
+  /** Content-collection posts carry their takeaways in frontmatter instead of the body. */
   keyPoints?: KeyPoint[];
   relatedPosts?: RelatedPost[];
-  /** Arabic version (same slug or twin); null when there is none. */
+  /** English pages: the Arabic version (same slug or twin); null = none,
+      undefined = looked up from the route table. */
   arPath?: string | null;
+  /** Arabic pages: the English twin, or null for an Arabic-only post. */
+  enPath?: string | null;
   noindex?: boolean;
+  /** FAQPage JSON-LD built from the article's FAQ section (see lib/articleFaq). */
+  faqSchema?: object | null;
+  /** True when the body already closes with a CTA, so the CTA band is skipped. */
+  bodyEndsWithCta?: boolean;
+  /** Rendered article body, scanned for the HowTo or ItemList chosen for this post (lib/articleLists). */
+  listSchemaHtml?: string;
 }
 
 const {
+  lang = 'en',
   title,
   headline = title,
   description,
@@ -56,24 +66,84 @@ const {
   keyPoints = [],
   relatedPosts = [],
   arPath,
+  enPath = null,
   noindex = false,
+  faqSchema = null,
+  bodyEndsWithCta = false,
+  listSchemaHtml = '',
 } = Astro.props;
 
+const isAr = lang === 'ar';
+
+function arMinutes(n: number): string {
+  if (n === 1) return 'قراءة دقيقة واحدة';
+  if (n === 2) return 'قراءة دقيقتين';
+  if (n <= 10) return `قراءة ${n} دقائق`;
+  return `قراءة ${n} دقيقة`;
+}
+
+const T = isAr
+  ? {
+      home: 'الرئيسية', homePath: '/ar', homeUrl: 'https://lenooai.com/ar', breadcrumbLabel: 'مسار التنقل', blog: 'المدونة',
+      minRead: arMinutes, published: 'نُشر في', updated: 'حُدّث في',
+      shareLi: 'مشاركة على لينكدإن', shareWa: 'مشاركة على واتساب',
+      toc: 'محتويات المقال', tocCount: (n: number) => `${n} أقسام`,
+      icTitle: 'لست متأكداً من أي عملية تبدأ بأتمتتها؟',
+      icBody: 'نراجع سير العمل في شركتك ونرتب الفرص حسب العائد المتوقع، في جلسة مجانية مدتها 45 دقيقة.',
+      icBtn: 'احصل على تقييم مجاني ←',
+      shareTitle: 'هل وجدت المقال مفيداً؟', shareSub: 'شاركه مع فريقك.', shareBtn: 'نسخ الرابط', copied: 'تم نسخ الرابط',
+      ctaH: 'هل أنت مستعد لتطبيق الذكاء الاصطناعي في شركتك؟',
+      ctaP: 'احجز استشارة مجانية مع فريقنا في دبي واكتشف ما يمكن للذكاء الاصطناعي تحقيقه لشركتك.',
+      ctaBtn: 'احجز استشارة مجانية ←',
+      leadEyebrow: 'استشارة مجانية',
+      leadTitle: 'تحدث معنا عن مشروعك',
+      leadSub: 'اترك بياناتك وسنتواصل معك لمناقشة ما يمكن أن يقدمه الذكاء الاصطناعي لشركتك.',
+      fName: 'الاسم الكامل', fCompany: 'اسم الشركة', fEmail: 'البريد الإلكتروني للعمل', fPhone: 'رقم واتساب',
+      leadBtn: 'أرسل بياناتي', sending: 'جارٍ الإرسال…',
+      leadOk: 'شكراً لك. استلمنا بياناتك وسنتواصل معك قريباً.',
+      leadErr: 'تعذّر الإرسال. حاول مرة أخرى.', required: 'يرجى تعبئة هذا الحقل.',
+      related: 'مقالات ذات صلة', more: 'اقرأ أيضاً', read: 'اقرأ المقال ←',
+      kpDefault: 'أهم النقاط', readEn: 'Read in English →',
+      dateLocale: 'ar-AE', source: `ar_blog_${slug}`, brand: ' | مدونة Lenoo AI',
+    }
+  : {
+      home: 'Home', homePath: '/', homeUrl: 'https://lenooai.com/', breadcrumbLabel: 'Breadcrumb', blog: 'Blog',
+      minRead: (n: number) => `${n} min read`, published: 'Published', updated: 'Updated',
+      shareLi: 'Share on LinkedIn', shareWa: 'Share on WhatsApp',
+      toc: 'In this article', tocCount: (n: number) => `${n} sections`,
+      icTitle: 'Not sure which process to automate first?',
+      icBody: 'Our free AI audit maps your workflows and ranks opportunities by ROI, done in 45 minutes.',
+      icBtn: 'Get Free Audit →',
+      shareTitle: 'Found this useful?', shareSub: 'Share it with your team.', shareBtn: 'Copy link', copied: 'Link copied',
+      ctaH: 'Ready to find your highest-ROI AI opportunity?',
+      ctaP: 'We map your workflows, identify quick wins, and build a custom AI roadmap in one free strategy call.',
+      ctaBtn: 'Book a Free Strategy Call →',
+      leadEyebrow: 'Free consultation',
+      leadTitle: 'Talk to us about your project',
+      leadSub: "Leave your details and we'll get in touch to discuss what AI could do for your business.",
+      fName: 'Full name', fCompany: 'Company', fEmail: 'Work email', fPhone: 'WhatsApp number',
+      leadBtn: 'Send my details', sending: 'Sending…',
+      leadOk: 'Thanks. We have your details and will be in touch soon.',
+      leadErr: 'Something went wrong. Please try again.', required: 'Please fill in this field.',
+      related: 'Related articles', more: 'More on this topic', read: 'Read article →',
+      kpDefault: 'Key Takeaways', readEn: null,
+      dateLocale: 'en-AE', source: `blog_${slug}`, brand: ' | Lenoo AI Blog',
+    };
+
 // Section posts (slug `abu-dhabi/...`) live at /abu-dhabi/..., and their
-// breadcrumb parent is the section hub rather than /blog.
-const path = postPath(slug, 'en');
+// breadcrumb parent is the section hub rather than the blog.
+const path = postPath(slug, lang);
 const section = postSection(slug);
+const blogPath = isAr ? '/ar/blog' : '/blog';
 const parent = section
-  ? { name: SECTION_META[section].en, path: `/${section}` }
-  : { name: 'Blog', path: '/blog' };
+  ? { name: SECTION_META[section][lang], path: isAr ? `/ar/${section}` : `/${section}` }
+  : { name: T.blog, path: blogPath };
 
 const displayDate = updatedDate ?? pubDate;
-const dateLabel = updatedDate ? 'Updated' : 'Published';
-const dateStr = displayDate.toLocaleDateString('en-AE', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
+const dateLabel = updatedDate ? T.updated : T.published;
+const fmtDate = (d: Date) =>
+  d.toLocaleDateString(T.dateLocale, { day: 'numeric', month: isAr ? 'long' : 'short', year: 'numeric' });
+const dateStr = fmtDate(displayDate);
 
 const authorImg = authorPhoto(authorName);
 const initials = authorName
@@ -83,16 +153,41 @@ const initials = authorName
   .slice(0, 2)
   .toUpperCase();
 
+const group = categoryGroup(category);
+const categoryHref = group ? `${blogPath}?category=${group.slug}` : blogPath;
+const categoryText = group ? categoryLabel(category, lang) : category;
+
+// ── Body ──
+// The page passes its rendered body through the slot. It is cut here, on the
+// server, into the takeaway card, the intro, the contents list and the
+// sections around the inline CTA, so nothing moves after the page loads.
+const slotHtml = await Astro.slots.render('default');
+const body = prepareArticleBody(slotHtml);
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const takeaways: Takeaways | null =
+  body.takeaways ??
+  (keyPoints.length > 0
+    ? { heading: T.kpDefault, items: keyPoints.map((k) => ({ title: esc(k.heading), body: esc(k.body) })) }
+    : null);
+const readMins = Math.max(1, Math.round(body.words / (isAr ? 180 : 200)));
+
+// The sidebar lists the four closest matches. The row under the article shows
+// the next three, or the top three when there are too few to avoid repeats
+// (phones never see the sidebar list, so they always get a full row).
+const sideRelated = relatedPosts.slice(0, 4);
+const bottomRelated = relatedPosts.length >= 7 ? relatedPosts.slice(4, 7) : relatedPosts.slice(0, 3);
+const relHref = (s: string) => postPath(s, lang);
+const relDate = (d?: string) => (d ? fmtDate(new Date(d)) : '');
+
+// ── Structured data ──
 // Absolutise a site-relative path, and leave an already-absolute URL alone.
 // Prefixing unconditionally is how one post ended up claiming an image at
 // "https://lenooai.comhttps://images.unsplash.com/...".
 const absolute = (u: string) => (/^https?:\/\//.test(u) ? u : `https://lenooai.com${u}`);
 
 // Falls back to the social card when a post has no cover of its own. Google's
-// Article guidance treats `image` as required, and the English route reads
-// `cover_image`, which is null on all but one row — so without this fallback
-// almost every English post was published with no image in its schema at all,
-// while the Arabic route (which reads og_image) carried one.
+// Article guidance treats `image` as required.
 const schemaImage = absolute(coverImage ?? ogImage ?? '/assets/og-blog.jpg');
 
 const articleSchema = {
@@ -100,6 +195,7 @@ const articleSchema = {
   '@type': 'BlogPosting',
   headline: headline,
   description,
+  inLanguage: isAr ? 'ar' : 'en-AE',
   datePublished: pubDate.toISOString(),
   dateModified: (updatedDate ?? pubDate).toISOString(),
   author: { '@type': 'Person', name: authorName },
@@ -125,75 +221,98 @@ const breadcrumbSchema = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://lenooai.com/' },
+    { '@type': 'ListItem', position: 1, name: T.home, item: T.homeUrl },
     { '@type': 'ListItem', position: 2, name: parent.name, item: `https://lenooai.com${parent.path}` },
     { '@type': 'ListItem', position: 3, name: headline, item: `https://lenooai.com${path}` },
   ],
 };
 
-const ldJson = [articleSchema, breadcrumbSchema];
+// HowTo / ItemList for the posts chosen in data/articleLists, built from the
+// rendered body so every step and item is text the reader can see.
+const listEntry = listSchemaHtml ? articleListEntry(isAr ? 'ar' : 'en', slug) : undefined;
+const listSchema = listEntry
+  ? buildArticleListSchema(listEntry, listSchemaHtml, `https://lenooai.com${path}`, schemaImage)
+  : null;
+
+const ldJson = [articleSchema, breadcrumbSchema, ...(faqSchema ? [faqSchema] : []), ...(listSchema ? [listSchema] : [])];
+
+// Astro renders whichever shell is picked; the two take the same props apart
+// from which twin they point hreflang at.
+// The union of the two Props types does not type-check as one component, so
+// the shell is typed by its common shape; each branch gets the props it needs.
+const Shell = (isAr ? ArBaseLayout : BaseLayout) as unknown as (props: Record<string, unknown>) => unknown;
+const shellProps = {
+  title: withBrand(title, T.brand),
+  description,
+  canonicalPath: path,
+  ogType: 'article',
+  ogImage: ogImage ?? '/assets/og-blog.jpg',
+  ldJson,
+  noindex,
+  popupContext: { category },
+  preloadImage: coverImage,
+  ...(isAr ? { enPath } : { arPath }),
+};
 
 const cardGradients = [
   'linear-gradient(135deg,#e7eeff,#f0f8ff)',
-  'linear-gradient(135deg,#eefff6,#f0f8ff)',
-  'linear-gradient(135deg,#fff0ee,#f0f8ff)',
+  'linear-gradient(135deg,#e3f6f4,#f0f8ff)',
+  'linear-gradient(135deg,#eef1ff,#f5f0ff)',
 ];
+
+const liIcon = 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z';
+const waIcon1 = 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z';
+const waIcon2 = 'M12 0C5.373 0 0 5.373 0 12c0 2.126.554 4.122 1.523 5.856L.072 23.928l6.286-1.428A11.956 11.956 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.65-.514-5.163-1.41l-.371-.22-3.73.847.862-3.643-.241-.382A9.956 9.956 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z';
 ---
 
-<BaseLayout
-  title={withBrand(title, ' | Lenoo AI Blog')}
-  description={description}
-  canonicalPath={path}
-  ogType="article"
-  ogImage={ogImage ?? '/assets/og-blog.jpg'}
-  ldJson={ldJson}
-  arPath={arPath}
-  noindex={noindex}
-  popupContext={{ category }}
->
+<Shell {...shellProps}>
 
 <div id="progress-bar" aria-hidden="true"></div>
 
 <header class="article-hero">
   <div class="ah-wrap">
-    <div class={coverImage ? 'hero-grid' : 'hero-grid hero-grid--solo'}>
+    <nav class="breadcrumb" aria-label={T.breadcrumbLabel}>
+      <a href={T.homePath}>{T.home}</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <a href={parent.path}>{parent.name}</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span class="cur" aria-current="page" title={headline}>{headline}</span>
+    </nav>
 
+    <div class={coverImage ? 'hero-grid' : 'hero-grid hero-grid--solo'}>
       <div class="hero-text">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="/">Home</a>
-          <span class="sep" aria-hidden="true">/</span>
-          <a href={parent.path}>{parent.name}</a>
-          <span class="sep" aria-hidden="true">/</span>
-          <span class="cur">{headline}</span>
-        </nav>
         <div class="hero-meta">
-          {categoryGroup(category)
-            ? <a class="article-tag" href={`/blog?category=${categoryGroup(category)!.slug}`}>{categoryLabel(category, 'en')}</a>
-            : <span class="article-tag">{category}</span>}
+          <a class="article-tag" href={categoryHref}>{categoryText}</a>
           <span class="meta-dot" aria-hidden="true"></span>
           <span class="read-time">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
             </svg>
-            <span id="read-time-text">5 min read</span>
+            {T.minRead(readMins)}
           </span>
+          {T.readEn && enPath && (
+            <>
+              <span class="meta-dot" aria-hidden="true"></span>
+              <a class="read-en" href={enPath} lang="en" dir="ltr">{T.readEn}</a>
+            </>
+          )}
         </div>
         <h1 class="hero-title">{headline}</h1>
-        <p class="hero-desc">{description}</p>
+        {description && <p class="hero-desc">{description}</p>}
         <div class="author-row">
           {authorImg
-            ? <img class="author-avatar author-avatar--photo" src={authorImg} alt={authorName} width="38" height="38" loading="eager" decoding="async" />
+            ? <img class="author-avatar author-avatar--photo" src={authorImg} alt={authorName} width="36" height="36" loading="eager" decoding="async" />
             : <div class="author-avatar" aria-hidden="true">{initials}</div>}
           <div class="author-info">
             <span class="author-name">{authorName}</span>
             <span class="author-date">{dateLabel} {dateStr}</span>
           </div>
           <div class="share-btns">
-            <a id="share-li" href="#" target="_blank" rel="noopener noreferrer" class="share-btn" aria-label="Share on LinkedIn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            <a data-share="li" href="#" target="_blank" rel="noopener noreferrer" class="share-btn" aria-label={T.shareLi}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={liIcon}/></svg>
             </a>
-            <a id="share-wa" href="#" target="_blank" rel="noopener noreferrer" class="share-btn" aria-label="Share on WhatsApp">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.554 4.122 1.523 5.856L.072 23.928l6.286-1.428A11.956 11.956 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.65-.514-5.163-1.41l-.371-.22-3.73.847.862-3.643-.241-.382A9.956 9.956 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+            <a data-share="wa" href="#" target="_blank" rel="noopener noreferrer" class="share-btn" aria-label={T.shareWa}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={waIcon1}/><path d={waIcon2}/></svg>
             </a>
           </div>
         </div>
@@ -201,10 +320,9 @@ const cardGradients = [
 
       {coverImage && (
         <div class="hero-cover">
-          <img src={coverImage} alt={coverAlt || headline} title={coverTitle} width="840" height="630" loading="eager" fetchpriority="high" />
+          <img src={coverImage} alt={coverAlt || headline} title={coverTitle} width="840" height="525" loading="eager" fetchpriority="high" />
         </div>
       )}
-
     </div>
   </div>
 </header>
@@ -215,104 +333,174 @@ const cardGradients = [
 
       <article id="article-main">
 
-        <!-- Mobile ToC accordion (hidden on desktop) -->
-        <div class="toc-accordion">
-          <button class="toc-acc-btn" id="toc-acc-btn" aria-expanded="false" aria-controls="toc-mobile">
-            <span class="toc-acc-label">In this article</span>
-            <svg class="toc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9"/>
-            </svg>
-          </button>
-          <nav class="toc-acc-body" id="toc-mobile" aria-hidden="true"></nav>
-        </div>
-
-        <!-- Key Takeaways -->
-        {keyPoints.length > 0 && (
-          <div class="key-points" aria-labelledby="kp-heading">
-            <div class="kp-label" id="kp-heading">Key Takeaways</div>
-            <div class="kp-grid">
-              {keyPoints.map((kp, i) => (
-                <div class="kp-item" data-i={i}>
-                  <div class="kp-row">
-                    <div class="kp-check" aria-hidden="true">
-                      <svg viewBox="0 0 12 12" fill="none" stroke="#00e3fd" stroke-width="2.5" width="10" height="10">
-                        <polyline points="2,6 5,9 10,3"/>
-                      </svg>
-                    </div>
-                    <p class="kp-title">{kp.heading}</p>
-                    <button class="kp-toggle" aria-expanded="false" aria-label={`Expand: ${kp.heading}`}>+</button>
+        <!-- Key Takeaways, lifted out of the body so they come before the intro -->
+        {takeaways && (
+          <section class="takeaways" aria-labelledby="takeaways-heading">
+            <h2 class="tk-heading" id="takeaways-heading">{takeaways.heading}</h2>
+            <div class="tk-grid">
+              {takeaways.items.map((item) => item.title ? (
+                <details class="tk-item">
+                  <summary class="tk-head">
+                    <span class="tk-check" aria-hidden="true">
+                      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" width="11" height="11"><polyline points="2,6.2 5,9 10,3"/></svg>
+                    </span>
+                    <span class="tk-title" set:html={item.title} />
+                    <span class="tk-toggle" aria-hidden="true"></span>
+                  </summary>
+                  <div class="tk-body" set:html={item.body} />
+                </details>
+              ) : (
+                <div class="tk-item tk-item--plain">
+                  <div class="tk-head">
+                    <span class="tk-check" aria-hidden="true">
+                      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" width="11" height="11"><polyline points="2,6.2 5,9 10,3"/></svg>
+                    </span>
+                    <p class="tk-text" set:html={item.body} />
                   </div>
-                  <p class="kp-body">{kp.body}</p>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        <!-- Article body -->
-        <div class="prose" id="article-body">
-          <slot />
+        <div id="article-body">
+          {body.intro.trim() && <div class="prose prose--intro" set:html={body.intro} />}
+
+          {body.toc.length > 1 && (
+            <details class="toc">
+              <summary class="toc-sum">
+                <span class="toc-ico" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
+                </span>
+                <span class="toc-label">{T.toc}</span>
+                <span class="toc-count">{T.tocCount(body.toc.length)}</span>
+                <svg class="toc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <ol class="toc-list">
+                {body.toc.map((t) => (
+                  <li><a href={`#${t.id}`} set:html={t.html} /></li>
+                ))}
+              </ol>
+            </details>
+          )}
+
+          <div class="prose" set:html={body.head} />
+
+          {body.tail && (
+            <>
+              <aside class="inline-cta">
+                <div class="ic-icon" aria-hidden="true">🎯</div>
+                <div class="ic-text">
+                  <p class="ic-title">{T.icTitle}</p>
+                  <p class="ic-body">{T.icBody}</p>
+                </div>
+                <button type="button" data-action="openModal:this" data-source={isAr ? 'ar_blog_inline_cta' : 'blog_inline_cta'} class="ic-btn">{T.icBtn}</button>
+              </aside>
+              <div class="prose" set:html={body.tail} />
+            </>
+          )}
         </div>
 
-        <!-- Mobile share row (shown only on mobile) -->
-        <div class="mobile-share">
-          <span class="ms-label">Share this article</span>
-          <a id="ms-li" href="#" target="_blank" rel="noopener noreferrer" class="ms-btn">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
-            LinkedIn
-          </a>
-          <a id="ms-wa" href="#" target="_blank" rel="noopener noreferrer" class="ms-btn">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.554 4.122 1.523 5.856L.072 23.928l6.286-1.428A11.956 11.956 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.65-.514-5.163-1.41l-.371-.22-3.73.847.862-3.643-.241-.382A9.956 9.956 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
-            WhatsApp
-          </a>
+        <!-- Share -->
+        <div class="share-panel">
+          <div class="sp-text">
+            <strong>{T.shareTitle}</strong>
+            <span>{T.shareSub}</span>
+          </div>
+          <div class="sp-actions">
+            <a data-share="li" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn" aria-label={T.shareLi}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={liIcon}/></svg>
+            </a>
+            <a data-share="wa" href="#" target="_blank" rel="noopener noreferrer" class="sp-btn" aria-label={T.shareWa}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={waIcon1}/><path d={waIcon2}/></svg>
+            </a>
+            <button type="button" class="sp-copy" id="share-copy" data-copied={T.copied}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span id="share-copy-label">{T.shareBtn}</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Bottom CTA band -->
-        <div class="cta-band">
-          <h3>Ready to find your highest-ROI AI opportunity?</h3>
-          <p>We map your workflows, identify quick wins, and build a custom AI roadmap in one free strategy call.</p>
-          <button type="button" data-action="openModal:this" data-source={`blog_${slug}`} class="cta-primary">Book a Free Strategy Call →</button>
-        </div>
-
-        <!-- Related posts -->
-        {relatedPosts.length > 0 && (
-          <div class="related-posts">
-            <div class="related-label">Related Articles</div>
-            <div class="related-grid">
-              {relatedPosts.map((post, idx) => (
-                <a href={postPath(post.slug)} class="related-card">
-                  <div class="rcard-img" style={`background:${cardGradients[idx % 3]}`}>
-                    {post.image && <img src={post.image} alt={post.imageAlt ?? post.title} width="400" height="130" loading="lazy" decoding="async" />}
-                  </div>
-                  <div class="rcard-body">
-                    <span class="rcard-tag">{categoryLabel(post.category, 'en')}</span>
-                    <div class="rcard-title">{post.title}</div>
-                    <div class="rcard-read">Read article →</div>
-                  </div>
-                </a>
-              ))}
-            </div>
+        <!-- Bottom CTA band. Skipped when the article already closes with its
+             own CTA, so the page never ends on two calls to action in a row. -->
+        {!bodyEndsWithCta && (
+          <div class="cta-band">
+            <h3>{T.ctaH}</h3>
+            <p>{T.ctaP}</p>
+            <button type="button" data-action="openModal:this" data-source={T.source} class="cta-primary">{T.ctaBtn}</button>
           </div>
         )}
 
       </article>
 
-      <!-- Desktop sidebar -->
-      <aside class="sidebar" aria-label="Article sidebar">
-        <div class="sidebar-card">
-          <p class="toc-label">In this article</p>
-          <nav id="toc-sidebar" aria-label="Table of contents"></nav>
-        </div>
-        <div class="newsletter-card">
-          <div class="nl-icon" aria-hidden="true">✉️</div>
-          <p class="nl-title">Monthly AI Insights</p>
-          <p class="nl-sub">Practical AI guides and UAE market data. One email per month, zero fluff.</p>
-          <form id="nl-form" novalidate>
-            <input class="nl-input" type="email" name="email" placeholder="your@email.com" autocomplete="email" required aria-label="Email address" />
-            <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
-            <button class="nl-btn" type="submit">Subscribe Free</button>
-          </form>
-          <p class="nl-note">No spam · Unsubscribe any time</p>
+      <!-- Sidebar: lead form + related articles. The inner column is sticky with a
+           top offset computed from its own height (see script), so a sidebar
+           taller than the window scrolls until its bottom shows, then sticks,
+           and nothing in it is ever out of reach. -->
+      <aside class="sidebar" aria-label={isAr ? 'الشريط الجانبي' : 'Article sidebar'}>
+        <div class="sidebar-inner" id="sidebar-inner">
+
+          <div class="lead-card" id="lead-card">
+            <p class="lc-eyebrow">{T.leadEyebrow}</p>
+            <p class="lc-title">{T.leadTitle}</p>
+            <p class="lc-sub">{T.leadSub}</p>
+            <form
+              id="side-lead-form"
+              novalidate
+              data-source={isAr ? 'ar_blog_sidebar' : 'blog_sidebar'}
+              data-sending={T.sending}
+              data-error={T.leadErr}
+              data-required={T.required}
+            >
+              <label class="lc-field">
+                <span class="lc-label">{T.fName}</span>
+                <input id="sl-name" class="lc-input" type="text" name="full_name" placeholder={T.fName} autocomplete="name" required maxlength="120" />
+              </label>
+              <label class="lc-field">
+                <span class="lc-label">{T.fCompany}</span>
+                <input id="sl-company" class="lc-input" type="text" name="company_name" placeholder={T.fCompany} autocomplete="organization" required maxlength="160" />
+              </label>
+              <label class="lc-field">
+                <span class="lc-label">{T.fEmail}</span>
+                <input id="sl-email" class="lc-input" type="email" name="work_email" autocomplete="email" inputmode="email" dir="auto" placeholder={T.fEmail} required maxlength="200" />
+              </label>
+              <label class="lc-field">
+                <span class="lc-label">{T.fPhone}</span>
+                <input id="sl-phone" class="lc-input" type="tel" name="whatsapp" autocomplete="tel" inputmode="tel" dir="auto" placeholder={isAr ? T.fPhone : "WhatsApp (+971 5X XXX XXXX)"} required maxlength="30" />
+              </label>
+              <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="lc-hp" />
+              <button class="lc-btn" type="submit">{T.leadBtn}</button>
+              <p class="lc-status" id="side-lead-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="lc-done" id="side-lead-done" aria-live="polite">
+              <span class="lc-done-ico" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" width="16" height="16"><polyline points="2,6.2 5,9 10,3"/></svg>
+              </span>
+              <p>{T.leadOk}</p>
+            </div>
+          </div>
+
+          {sideRelated.length > 0 && (
+            <nav class="side-related" aria-label={T.related}>
+              <p class="sr-label">{T.related}</p>
+              <ul class="sr-list">
+                {sideRelated.map((post, idx) => (
+                  <li>
+                    <a href={relHref(post.slug)} class="sr-item">
+                      <span class="sr-thumb" style={`background:${cardGradients[idx % 3]}`}>
+                        {post.image && <img src={post.image} alt="" width="64" height="64" loading="lazy" decoding="async" />}
+                      </span>
+                      <span class="sr-text">
+                        <span class="sr-title">{post.title}</span>
+                        <span class="sr-cat">{categoryLabel(post.category, lang)}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
         </div>
       </aside>
 
@@ -320,138 +508,203 @@ const cardGradients = [
   </div>
 </div>
 
-</BaseLayout>
+{bottomRelated.length > 0 && (
+  <section class="keep-reading" aria-labelledby="keep-reading-heading">
+    <div class="ah-wrap">
+      <div class="kr-head">
+        <h2 id="keep-reading-heading" class="kr-heading">{T.more}</h2>
+        <a class="kr-all" href={categoryHref}>{categoryText} {isAr ? '←' : '→'}</a>
+      </div>
+      <div class="kr-grid">
+        {bottomRelated.map((post, idx) => (
+          <a href={relHref(post.slug)} class="kr-card">
+            <span class="kr-img" style={`background:${cardGradients[idx % 3]}`}>
+              {post.image && <img src={post.image} alt={post.imageAlt ?? ''} width="640" height="360" loading="lazy" decoding="async" />}
+            </span>
+            <span class="kr-body">
+              <span class="kr-tag">{categoryLabel(post.category, lang)}</span>
+              <span class="kr-title">{post.title}</span>
+              <span class="kr-foot">
+                <span class="kr-date">{relDate(post.date)}</span>
+                <span class="kr-read">{T.read}</span>
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+
+</Shell>
 
 <style>
 /* ─── Progress bar ─── */
 #progress-bar {
-  position: fixed; top: 0; left: 0; height: 3px; width: 0;
+  position: fixed; top: 0; inset-inline-start: 0; height: 3px; width: 0;
   background: linear-gradient(to right, #00e3fd, #006875);
   z-index: 9999; transition: width 0.1s linear;
   box-shadow: 0 0 8px rgba(0,227,253,0.5);
 }
 
 /* ─── Shared container ─── */
-.ah-wrap { max-width: 1120px; margin: 0 auto; padding: 0 2.5rem; }
+.ah-wrap { max-width: 1180px; margin: 0 auto; padding: 0 2.5rem; }
 
-/* ─── Hero ─── */
+/* ─── Hero ───
+   Kept short on purpose: on a 1440×900 laptop the takeaway card and the start
+   of the article must be on screen without scrolling. */
 .article-hero {
   background: linear-gradient(160deg, #eef1ff 0%, #f5f7ff 60%, #f9fbff 100%);
   border-bottom: 1px solid rgba(0,37,59,0.07);
-  padding: 80px 0 60px;
+  padding: 88px 0 32px; /* the fixed navbar sits over the first ~68px */
   position: relative; overflow: hidden;
 }
 .article-hero::before {
-  content: ''; position: absolute; top: -60%; right: -5%; width: 500px; height: 500px;
+  content: ''; position: absolute; top: -60%; inset-inline-end: -5%; width: 500px; height: 500px;
   border-radius: 50%; background: radial-gradient(circle, rgba(0,227,253,0.09) 0%, transparent 65%);
   pointer-events: none;
 }
-.hero-grid { display: grid; grid-template-columns: 1fr 420px; gap: 3.5rem; align-items: center; }
-.hero-grid--solo { grid-template-columns: minmax(0, 700px); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 3rem; align-items: center; }
+.hero-grid--solo { grid-template-columns: minmax(0, 760px); }
 
-/* Breadcrumb */
-.breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-.breadcrumb a { color: #72787e; text-decoration: none; }
+/* Breadcrumb: always one line; the article title is cut with an ellipsis. */
+.breadcrumb {
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  font-size: 0.8125rem; line-height: 1.4; margin-bottom: 1.25rem; min-width: 0;
+}
+.breadcrumb a { color: #5f6b75; text-decoration: none; white-space: nowrap; flex-shrink: 0; transition: color .15s; }
 .breadcrumb a:hover { color: #006875; }
-.breadcrumb .sep { color: #d0d5dd; }
-.breadcrumb .cur { color: #111c2d; font-weight: 600; }
+.breadcrumb .sep { color: #c2c8d0; flex-shrink: 0; }
+.breadcrumb .cur { color: #111c2d; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 /* Hero meta */
-.hero-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 1.125rem; }
-.article-tag { text-decoration: none; display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 100px; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; background: rgba(0,104,117,0.10); color: #004f58; border: 1px solid rgba(0,104,117,0.18); }
-.meta-dot { width: 3px; height: 3px; border-radius: 50%; background: #d0d5dd; flex-shrink: 0; }
-.read-time { font-size: 0.8rem; color: #72787e; display: flex; align-items: center; gap: 5px; }
+.hero-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 0.875rem; }
+.article-tag { text-decoration: none; display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 100px; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; background: rgba(0,104,117,0.10); color: #004f58; border: 1px solid rgba(0,104,117,0.18); transition: background .15s; }
+.article-tag:hover { background: rgba(0,104,117,0.16); }
+.meta-dot { width: 3px; height: 3px; border-radius: 50%; background: #b8bfc8; flex-shrink: 0; }
+.read-time { font-size: 0.8125rem; color: #5f6b75; display: flex; align-items: center; gap: 5px; }
+.read-en { font-size: 0.8125rem; color: #006875; font-weight: 600; text-decoration: none; }
+.read-en:hover { text-decoration: underline; }
 
-.hero-title { font-size: clamp(1.875rem, 3.5vw, 2.75rem); font-weight: 800; color: #00253b; letter-spacing: -0.035em; line-height: 1.13; margin-bottom: 1rem; }
-.hero-desc { color: #42474e; font-size: 1.0625rem; line-height: 1.75; max-width: 600px; margin-bottom: 1.75rem; }
+.hero-title { font-size: clamp(1.75rem, 2.7vw, 2.375rem); font-weight: 800; color: #00253b; letter-spacing: -0.03em; line-height: 1.16; margin: 0 0 0.75rem; text-wrap: balance; }
+.hero-desc { color: #42474e; font-size: 1rem; line-height: 1.65; max-width: 640px; margin: 0 0 1.125rem; }
 
 /* Author row */
-.author-row { display: flex; align-items: center; gap: 11px; }
+.author-row { display: flex; align-items: center; gap: 10px; }
 .author-avatar--photo { object-fit: cover; padding: 0; background: #e6eef1; }
-.author-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #00e3fd, #006875); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; color: #fff; box-shadow: 0 2px 8px rgba(0,104,117,0.3); }
-.author-info { flex: 1; }
-.author-name { font-size: 0.9rem; font-weight: 700; color: #00253b; display: block; }
-.author-date { font-size: 0.75rem; color: #72787e; }
-.share-btns { display: flex; gap: 7px; margin-left: auto; }
+.author-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #00e3fd, #006875); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; color: #fff; box-shadow: 0 2px 8px rgba(0,104,117,0.25); }
+.author-info { flex: 1; display: flex; flex-direction: column; line-height: 1.35; }
+.author-name { font-size: 0.875rem; font-weight: 700; color: #00253b; }
+.author-date { font-size: 0.75rem; color: #5f6b75; }
+.share-btns { display: flex; gap: 7px; margin-inline-start: auto; }
 .share-btn { width: 34px; height: 34px; border-radius: 9px; border: 1px solid rgba(0,37,59,0.12); background: #fff; display: flex; align-items: center; justify-content: center; color: #006875; text-decoration: none; box-shadow: 0 1px 2px rgba(0,37,59,0.05); transition: border-color 0.15s, background 0.15s, transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
 .share-btn:hover { background: rgba(0,104,117,0.06); border-color: rgba(0,104,117,0.25); transform: translateY(-1px); box-shadow: 0 1px 2px rgba(0,37,59,0.05), 0 5px 12px rgba(0,59,92,0.10); }
 
 /* Feature image */
-.hero-cover { width: 100%; aspect-ratio: 4/3; border-radius: 20px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), var(--shadow-pop); }
+.hero-cover { width: 100%; aspect-ratio: 16/10; border-radius: 18px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), var(--shadow-pop); }
 .hero-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+/* Arabic: the site's Arabic display face needs air and no negative tracking. */
+:global(body.rtl) .hero-title { letter-spacing: 0; line-height: 1.45; font-size: clamp(1.625rem, 2.5vw, 2.125rem); }
+:global(body.rtl) .article-tag { letter-spacing: 0; font-size: 0.75rem; }
+
 /* ─── Page body ─── */
-.page-body { padding: 3rem 0 5rem; }
+.page-body { padding: 2rem 0 4rem; }
 /* Main column capped near 70ch so body text keeps a comfortable reading measure */
-.body-grid { display: grid; grid-template-columns: minmax(0, 700px) 288px; gap: 3.5rem; align-items: flex-start; justify-content: space-between; }
+.body-grid { display: grid; grid-template-columns: minmax(0, 720px) 320px; gap: 3.5rem; justify-content: space-between; }
 
-/* ─── Mobile ToC accordion ─── */
-.toc-accordion { display: none; margin-bottom: 1.5rem; }
-.toc-acc-btn {
-  width: 100%; display: flex; align-items: center; justify-content: space-between;
-  padding: 1rem 1.25rem; background: #fff; border: 1px solid rgba(0,37,59,0.08);
-  border-radius: 12px; cursor: pointer; font-family: inherit;
+/* ─── Key Takeaways card ─── */
+.takeaways {
+  background: #fff; border: 1px solid rgba(0,37,59,0.09); border-radius: 22px;
+  padding: 1.75rem 2rem 1.5rem; margin-bottom: 2.25rem;
+  box-shadow: 0 1px 2px rgba(0,37,59,0.04), 0 12px 32px rgba(0,37,59,0.07);
+  position: relative; overflow: hidden;
 }
-.toc-acc-label { font-size: 0.875rem; font-weight: 700; color: #00253b; }
-.toc-chevron { color: #72787e; transition: transform 0.2s; flex-shrink: 0; }
-.toc-acc-btn[aria-expanded="true"] .toc-chevron { transform: rotate(180deg); }
-.toc-acc-body { display: none; background: #fff; border: 1px solid rgba(0,37,59,0.08); border-top: none; border-radius: 0 0 12px 12px; padding: 0.5rem 0.75rem 0.75rem; }
-.toc-acc-body.open { display: block; }
+.takeaways::before {
+  content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 5px;
+  background: linear-gradient(to bottom, #006875, #00c2dc);
+}
+.tk-heading {
+  font-size: 1.25rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em;
+  color: #00253b; margin: 0 0 1.25rem; line-height: 1.2;
+}
+:global(body.rtl) .tk-heading { letter-spacing: 0; font-size: 1.375rem; }
+.tk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 2.25rem; align-items: start; }
+.tk-item { padding: 0.5rem 0; min-width: 0; }
+.tk-head { display: flex; align-items: flex-start; gap: 12px; }
+summary.tk-head { cursor: pointer; list-style: none; border-radius: 10px; }
+summary.tk-head::-webkit-details-marker { display: none; }
+summary.tk-head:focus-visible { outline: 2px solid #006875; outline-offset: 4px; }
+.tk-check {
+  width: 24px; height: 24px; border-radius: 50%; background: #006875; color: #fff;
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 2px;
+  box-shadow: 0 2px 6px rgba(0,104,117,0.28);
+}
+.tk-title { flex: 1; font-size: 1rem; font-weight: 700; color: #006875; line-height: 1.5; transition: color .15s; }
+summary.tk-head:hover .tk-title { color: #004f58; }
+.tk-toggle {
+  width: 24px; height: 24px; border-radius: 50%; background: #006875; flex-shrink: 0; margin-top: 2px;
+  position: relative; transition: background .15s, transform .2s;
+}
+.tk-toggle::before, .tk-toggle::after {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 10px; height: 2px; border-radius: 2px;
+  background: #fff; transform: translate(-50%, -50%);
+}
+.tk-toggle::after { transform: translate(-50%, -50%) rotate(90deg); transition: transform .2s; }
+details[open] > summary .tk-toggle::after { transform: translate(-50%, -50%) rotate(0deg); }
+summary.tk-head:hover .tk-toggle { background: #004f58; }
+.tk-body {
+  font-size: 0.9375rem; color: #42474e; line-height: 1.7;
+  margin: 0.75rem 0 0.25rem; padding-top: 0.75rem; padding-inline-start: 36px;
+  border-top: 1px dashed rgba(0,37,59,0.14);
+}
+.tk-body :global(a), .tk-text :global(a) { color: #006875; text-decoration: underline; text-underline-offset: 2px; }
+.tk-text { flex: 1; margin: 0; font-size: 0.9375rem; color: #2c3640; line-height: 1.65; }
+.tk-text :global(strong) { color: #00253b; }
 
-/* ─── ToC links (shared between sidebar + mobile) ─── */
-/* Links are injected by the script below, so they never get Astro's scoped
-   attribute; these rules must be :global (anchored to the scoped containers). */
-#toc-sidebar :global(.toc-link), .toc-acc-body :global(.toc-link) { display: flex; align-items: flex-start; gap: 9px; padding: 6px 8px; border-radius: 8px; text-decoration: none; transition: background 0.15s; margin-bottom: 2px; }
-#toc-sidebar :global(.toc-link:hover), .toc-acc-body :global(.toc-link:hover) { background: rgba(0,104,117,0.06); }
-#toc-sidebar :global(.toc-link:hover .toc-text), .toc-acc-body :global(.toc-link:hover .toc-text) { color: #00253b; }
-#toc-sidebar :global(.toc-link:focus-visible), .toc-acc-body :global(.toc-link:focus-visible) { outline: 2px solid #006875; outline-offset: 1px; }
-#toc-sidebar :global(.toc-link.active), .toc-acc-body :global(.toc-link.active) { background: rgba(0,227,253,0.10); }
-#toc-sidebar :global(.toc-pip), .toc-acc-body :global(.toc-pip) { width: 6px; height: 6px; border-radius: 50%; background: #d0d5dd; flex-shrink: 0; margin-top: 7px; transition: background 0.2s, transform 0.2s; }
-#toc-sidebar :global(.toc-link.active .toc-pip), .toc-acc-body :global(.toc-link.active .toc-pip) { background: #00e3fd; transform: scale(1.3); }
-#toc-sidebar :global(.toc-text), .toc-acc-body :global(.toc-text) { font-size: 0.8125rem; color: #72787e; line-height: 1.45; transition: color 0.15s; }
-#toc-sidebar :global(.toc-link.active .toc-text), .toc-acc-body :global(.toc-link.active .toc-text) { color: #00253b; font-weight: 600; }
-
-/* ─── Key Takeaways ─── */
-.key-points {
-  background: #fff; border: 1px solid rgba(0,37,59,0.08); border-radius: 20px;
-  padding: 1.75rem 2rem; margin-bottom: 2.75rem;
-  box-shadow: var(--shadow-card); position: relative; overflow: hidden;
+/* ─── Table of contents (collapsed bar between intro and first section) ─── */
+.toc {
+  margin: 0.25rem 0 2.25rem; background: #f6f8fc; border: 1px solid rgba(0,37,59,0.08); border-radius: 14px;
 }
-.key-points::before {
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-  background: linear-gradient(to bottom, #00e3fd, #006875); border-radius: 20px 0 0 20px;
+.toc-sum {
+  display: flex; align-items: center; gap: 10px; padding: 0.875rem 1.125rem;
+  cursor: pointer; list-style: none; border-radius: 14px;
 }
-.kp-label {
-  font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-  color: #006875; margin-bottom: 1.375rem; display: flex; align-items: center; gap: 10px;
-}
-.kp-label::before { content: ''; width: 20px; height: 2px; background: #00e3fd; border-radius: 2px; }
-.kp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-.kp-item { padding: 1rem 1rem 1rem 0; }
-.kp-item:nth-child(even) { padding-left: 1.5rem; border-left: 1px dashed rgba(0,37,59,0.08); }
-.kp-item:nth-child(1), .kp-item:nth-child(2) { border-bottom: 1px dashed rgba(0,37,59,0.08); }
-.kp-row { display: flex; align-items: flex-start; gap: 10px; }
-.kp-check { width: 22px; height: 22px; border-radius: 50%; background: #00253b; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
-.kp-title { font-size: 0.9rem; font-weight: 700; color: #00253b; line-height: 1.45; flex: 1; margin: 0; }
-.kp-toggle {
-  width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(0,104,117,0.22);
-  background: rgba(0,227,253,0.06); display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; font-size: 1rem; line-height: 1; color: #006875; cursor: pointer;
-  margin-top: 1px; transition: all 0.2s; font-family: inherit;
-}
-.kp-item.open .kp-toggle { background: rgba(0,104,117,0.12); border-color: rgba(0,104,117,0.35); }
-.kp-body { font-size: 0.8375rem; color: #42474e; line-height: 1.65; margin-top: 0.625rem; padding-left: 32px; margin-bottom: 0; }
-.kp-item:not(.open) .kp-body { display: none; }
+.toc-sum::-webkit-details-marker { display: none; }
+.toc-sum:focus-visible { outline: 2px solid #006875; outline-offset: 2px; }
+.toc-ico { width: 30px; height: 30px; border-radius: 8px; background: rgba(0,104,117,0.10); color: #006875; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.toc-label { font-size: 0.9375rem; font-weight: 700; color: #00253b; }
+.toc-count { font-size: 0.8125rem; color: #6b7680; margin-inline-start: 2px; }
+.toc-chevron { margin-inline-start: auto; color: #5f6b75; transition: transform .2s; flex-shrink: 0; }
+.toc[open] .toc-chevron { transform: rotate(180deg); }
+.toc-list { margin: 0; padding: 0.25rem 1.125rem 1rem; padding-inline-start: 2.75rem; display: grid; gap: 2px; }
+.toc-list li { font-size: 0.9rem; line-height: 1.5; color: #8a939c; }
+.toc-list li::marker { color: #8a939c; font-weight: 600; font-size: 0.8rem; }
+.toc-list a { display: block; padding: 5px 8px; border-radius: 8px; color: #33404b; text-decoration: none; transition: background .15s, color .15s; }
+.toc-list a:hover { background: rgba(0,104,117,0.07); color: #006875; }
 
 /* ─── Prose ─── */
 .prose :global(h2) { font-size: 1.5625rem; font-weight: 800; color: #00253b; margin: 3rem 0 1rem; letter-spacing: -0.028em; line-height: 1.2; scroll-margin-top: 90px; }
 .prose :global(h2:first-child) { margin-top: 0; }
 .prose :global(h3) { font-size: 1.1875rem; font-weight: 700; color: #111c2d; margin: 2.125rem 0 0.75rem; letter-spacing: -0.018em; line-height: 1.3; scroll-margin-top: 90px; }
+:global(body.rtl) .prose :global(h2), :global(body.rtl) .prose :global(h3) { letter-spacing: 0; line-height: 1.5; }
+
+/* ─── FAQ numbering (classes added by lib/articleFaq) ─── */
+.prose :global(h3.faq-q),
+.prose :global(p.faq-q > strong) { display: flex; align-items: flex-start; gap: 0.75rem; }
+.prose :global(p.faq-q > strong) { margin-bottom: 0.5rem; color: #111c2d; font-size: 1.0625rem; line-height: 1.4; }
+.prose :global(.faq-num) {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.75rem; height: 1.75rem; margin-top: 0.05em; border-radius: 50%;
+  background: #00253b; color: #00e3fd; font-size: 0.8125rem; font-weight: 800;
+  line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
 .prose :global(p) { color: #42474e; line-height: 1.85; margin-bottom: 1.375rem; font-size: 1.0625rem; }
+.prose--intro :global(p:first-child) { font-size: 1.125rem; color: #2c3640; }
 .prose :global(ul) { list-style: none; padding: 0; margin-bottom: 1.375rem; }
-.prose :global(ul li) { position: relative; padding-left: 1.625rem; margin-bottom: 0.75rem; font-size: 1.0625rem; color: #42474e; line-height: 1.75; }
-.prose :global(ul li::before) { content: ''; position: absolute; left: 0; top: 0.625em; width: 7px; height: 7px; border-radius: 50%; background: #00e3fd; box-shadow: 0 0 0 3px rgba(0,227,253,0.15); }
-.prose :global(ol) { padding-left: 1.5rem; margin-bottom: 1.375rem; }
+.prose :global(ul li) { position: relative; padding-inline-start: 1.625rem; margin-bottom: 0.75rem; font-size: 1.0625rem; color: #42474e; line-height: 1.75; }
+.prose :global(ul li::before) { content: ''; position: absolute; inset-inline-start: 0; top: 0.625em; width: 7px; height: 7px; border-radius: 50%; background: #00e3fd; box-shadow: 0 0 0 3px rgba(0,227,253,0.15); }
+.prose :global(ol) { padding-inline-start: 1.5rem; margin-bottom: 1.375rem; }
 .prose :global(ol li) { margin-bottom: 0.75rem; font-size: 1.0625rem; color: #42474e; line-height: 1.75; }
 .prose :global(ol li::marker) { color: #006875; font-weight: 700; }
 .prose :global(strong) { color: #00253b; font-weight: 700; }
@@ -464,39 +717,56 @@ const cardGradients = [
 .prose :global(img.article-img) { width: 100%; height: auto; margin-bottom: 0.4rem; }
 .prose :global(.img-credit) { display: block; font-size: 0.75rem; color: #6b7a86; margin-bottom: 1.5rem; }
 .prose :global(blockquote) {
-  border-left: 3px solid #00e3fd;
+  border-inline-start: 3px solid #00e3fd;
   background: linear-gradient(135deg, rgba(0,227,253,0.06), rgba(0,104,117,0.03));
-  border-radius: 0 14px 14px 0;
+  border-start-end-radius: 14px; border-end-end-radius: 14px;
   padding: 1.125rem 1.5rem; margin: 2rem 0;
   color: #42474e; font-style: italic;
 }
 .prose :global(blockquote p:last-child) { margin-bottom: 0; }
 .prose :global(code:not(pre code)) { background: rgba(0,104,117,0.08); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; color: #004f58; }
-.prose :global(pre) { background: #00253b; padding: 1.25rem 1.5rem; border-radius: 14px; overflow-x: auto; margin: 1.75rem 0; border: 1px solid rgba(255,255,255,0.06); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 10px 30px rgba(0,37,59,0.16); }
+.prose :global(pre) { background: #00253b; padding: 1.25rem 1.5rem; border-radius: 14px; overflow-x: auto; margin: 1.75rem 0; border: 1px solid rgba(255,255,255,0.06); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 10px 30px rgba(0,37,59,0.16); direction: ltr; text-align: left; }
 .prose :global(pre code) { background: none; padding: 0; color: #e2e8f0; font-size: 0.875rem; }
 .prose :global(hr) { border: none; height: 1px; background: rgba(0,37,59,0.10); margin: 2.75rem 0; }
 .prose :global(table) { width: 100%; border-collapse: collapse; margin: 1.75rem 0; font-size: 0.9375rem; }
-.prose :global(th) { text-align: left; padding: 10px 14px; background: rgba(0,37,59,0.04); color: #00253b; font-weight: 700; border-bottom: 2px solid rgba(0,37,59,0.12); }
+.prose :global(th) { text-align: start; padding: 10px 14px; background: rgba(0,37,59,0.04); color: #00253b; font-weight: 700; border-bottom: 2px solid rgba(0,37,59,0.12); }
 .prose :global(td) { padding: 10px 14px; border-bottom: 1px solid rgba(0,37,59,0.08); color: #42474e; }
 
-/* ─── Inline CTA (injected by JS) ─── */
-:global(.inline-cta) {
+/* ─── Inline CTA ─── */
+.inline-cta {
   background: linear-gradient(135deg, #eef1ff 0%, #f0f8ff 100%);
   border: 1px solid rgba(0,104,117,0.14); border-radius: 18px;
-  padding: 1.75rem 2rem; margin: 2.75rem 0;
-  display: flex; align-items: center; gap: 1.5rem;
+  padding: 1.5rem 1.75rem; margin: 2.75rem 0;
+  display: flex; align-items: center; gap: 1.25rem;
 }
-:global(.ic-icon) { width: 54px; height: 54px; border-radius: 15px; flex-shrink: 0; background: rgba(0,227,253,0.14); border: 1px solid rgba(0,227,253,0.28); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
-:global(.ic-text) { flex: 1; }
-:global(.ic-text h4) { font-size: 1rem; font-weight: 800; color: #00253b; margin: 0 0 0.3rem; }
-:global(.ic-text p) { font-size: 0.875rem; color: #42474e; line-height: 1.55; margin: 0; }
-:global(.ic-btn) { border: none; cursor: pointer; font-family: inherit; background: #00253b; color: #fff; font-weight: 700; font-size: 0.875rem; padding: 12px 22px; border-radius: 9px; white-space: nowrap; text-decoration: none; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s, transform 0.15s; }
-:global(.ic-btn:hover) { background: #003a57; transform: translateY(-1px); }
+.ic-icon { width: 52px; height: 52px; border-radius: 15px; flex-shrink: 0; background: rgba(0,227,253,0.14); border: 1px solid rgba(0,227,253,0.28); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+.ic-text { flex: 1; }
+.ic-title { font-size: 1rem; font-weight: 800; color: #00253b; margin: 0 0 0.3rem; }
+.ic-body { font-size: 0.875rem; color: #42474e; line-height: 1.55; margin: 0; }
+.ic-btn { border: none; cursor: pointer; font-family: inherit; background: #00253b; color: #fff; font-weight: 700; font-size: 0.875rem; padding: 12px 20px; border-radius: 9px; white-space: nowrap; flex-shrink: 0; transition: background 0.2s, transform 0.15s; }
+.ic-btn:hover { background: #003a57; transform: translateY(-1px); }
+
+/* ─── Share panel ─── */
+.share-panel {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(0,227,253,0.06), rgba(0,104,117,0.03));
+  border: 1px solid rgba(0,104,117,0.14); border-radius: 16px;
+  padding: 1.125rem 1.375rem; margin: 2.5rem 0 0;
+}
+.sp-text { display: flex; flex-direction: column; gap: 2px; }
+.sp-text strong { color: #00253b; font-size: 0.9375rem; }
+.sp-text span { color: #42474e; font-size: 0.8125rem; }
+.sp-actions { display: flex; gap: 8px; align-items: center; }
+.sp-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(0,37,59,0.12); background: #fff; color: #006875; display: flex; align-items: center; justify-content: center; transition: background .15s, transform .15s; }
+.sp-btn:hover { background: rgba(0,104,117,0.06); transform: translateY(-1px); }
+.sp-copy { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 10px; border: none; background: #00253b; color: #fff; font-weight: 700; font-size: 0.8125rem; font-family: inherit; cursor: pointer; transition: background .2s; }
+.sp-copy:hover { background: #003a57; }
+.sp-copy:focus-visible, .sp-btn:focus-visible { outline: 3px solid #006875; outline-offset: 2px; }
 
 /* ─── Bottom CTA band ─── */
 .cta-band {
-  background: #ffffff; border-radius: 20px; padding: 2.75rem 2.5rem;
-  text-align: center; margin-top: 3rem; position: relative; overflow: hidden;
+  background: #ffffff; border-radius: 20px; padding: 2.5rem 2.25rem;
+  text-align: center; margin-top: 2.5rem; position: relative; overflow: hidden;
   border: 1px solid #edf0f4; box-shadow: var(--shadow-card);
 }
 .cta-band::before {
@@ -505,83 +775,145 @@ const cardGradients = [
   background: radial-gradient(circle, rgba(0,104,117,0.06) 0%, transparent 60%); pointer-events: none;
 }
 .cta-band h3 { font-size: 1.5rem; font-weight: 800; color: #00253b; margin-bottom: 0.625rem; position: relative; letter-spacing: -0.02em; }
-.cta-band p { color: #5a6475; font-size: 0.9375rem; margin-bottom: 1.625rem; position: relative; }
-.cta-primary { border: none; cursor: pointer; font-family: inherit; background: #00e3fd; color: #00253b; font-weight: 700; font-size: 0.9375rem; padding: 14px 32px; border-radius: 9px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; position: relative; transition: transform 0.15s, box-shadow 0.2s; }
+:global(body.rtl) .cta-band h3 { letter-spacing: 0; line-height: 1.5; }
+.cta-band p { color: #5a6475; font-size: 0.9375rem; margin-bottom: 1.5rem; position: relative; }
+.cta-primary { border: none; cursor: pointer; font-family: inherit; background: #00e3fd; color: #00253b; font-weight: 700; font-size: 0.9375rem; padding: 14px 32px; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px; position: relative; transition: transform 0.15s, box-shadow 0.2s; }
 .cta-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,227,253,0.4); }
 
-/* ─── Related posts ─── */
-.related-posts { margin-top: 3.5rem; padding-top: 3rem; border-top: 1px solid rgba(0,37,59,0.08); }
-.related-label { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #006875; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px; }
-.related-label::before { content: ''; width: 20px; height: 2px; background: #00e3fd; border-radius: 2px; }
-.related-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.related-card { background: #fff; border: 1px solid rgba(0,37,59,0.07); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-card); transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s; text-decoration: none; display: flex; flex-direction: column; }
-.related-card:hover { transform: translateY(-4px); border-color: rgba(0,104,117,0.16); box-shadow: var(--shadow-card-hover); }
-.rcard-img { height: 130px; overflow: hidden; }
-.rcard-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rcard-body { padding: 1.125rem; flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.rcard-tag { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 100px; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: rgba(0,104,117,0.10); color: #004f58; border: 1px solid rgba(0,104,117,0.18); width: fit-content; }
-.rcard-title { font-size: 0.9rem; font-weight: 700; color: #00253b; line-height: 1.4; letter-spacing: -0.01em; transition: color 0.2s; }
-.related-card:hover .rcard-title { color: #006875; }
-.rcard-read { font-size: 0.75rem; color: #006875; font-weight: 600; margin-top: auto; padding-top: 6px; transition: transform 0.25s var(--ease); }
-.related-card:hover .rcard-read { transform: translateX(3px); }
-
 /* ─── Sidebar ─── */
-.sidebar { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 1.25rem; }
-.sidebar-card { background: #fff; border: 1px solid rgba(0,37,59,0.07); border-radius: 18px; padding: 1.375rem; box-shadow: var(--shadow-card); }
-.toc-label { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: #006875; margin-bottom: 1rem; }
+.sidebar { min-width: 0; }
+.sidebar-inner {
+  position: sticky;
+  /* --sb-h is the column's own height, set by the script. When it is taller
+     than the window the offset goes negative, so the column scrolls with the
+     page until its last card is fully visible and only then sticks. */
+  top: min(92px, calc(100vh - var(--sb-h, 0px) - 20px));
+  display: flex; flex-direction: column; gap: 1.25rem;
+}
 
-/* Newsletter — dark panel with a liquid-glass rim highlight */
-.newsletter-card { background: linear-gradient(160deg, #00253b, #002f47); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 1.5rem; box-shadow: var(--glass-bevel-dark), 0 6px 24px rgba(0,37,59,0.18); position: relative; overflow: hidden; }
-.newsletter-card::before { content: ''; position: absolute; top: -40px; right: -40px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgba(0,227,253,0.14) 0%, transparent 65%); pointer-events: none; }
-.nl-icon { width: 42px; height: 42px; border-radius: 12px; background: rgba(0,227,253,0.14); border: 1px solid rgba(0,227,253,0.25); display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; font-size: 1.125rem; position: relative; z-index: 1; }
-.nl-title { font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.375rem; position: relative; z-index: 1; }
-.nl-sub { font-size: 0.775rem; color: rgba(255,255,255,0.6); line-height: 1.55; margin-bottom: 1.125rem; position: relative; z-index: 1; }
-#nl-form { position: relative; z-index: 1; }
-.nl-input { width: 100%; padding: 10px 13px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.07); color: #fff; font-size: 0.8125rem; font-family: inherit; outline: none; margin-bottom: 9px; transition: border-color 0.2s; display: block; }
-.nl-input:focus { border-color: rgba(0,227,253,0.4); }
-.nl-input::placeholder { color: rgba(255,255,255,0.35); }
-.nl-btn { width: 100%; padding: 11px; background: #00e3fd; color: #00253b; font-weight: 700; font-size: 0.875rem; border-radius: 9px; border: none; cursor: pointer; font-family: inherit; transition: transform 0.15s, box-shadow 0.2s; }
-.nl-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,227,253,0.35); }
-.nl-note { font-size: 0.7rem; color: rgba(255,255,255,0.35); margin-top: 0.625rem; text-align: center; position: relative; z-index: 1; }
+/* Lead form card */
+.lead-card {
+  background: #fff; border: 1px solid rgba(0,37,59,0.09); border-radius: 20px;
+  padding: 1.5rem 1.375rem 1.375rem; position: relative; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0,37,59,0.04), 0 14px 34px rgba(0,37,59,0.09);
+}
+.lead-card::before { content: ''; position: absolute; top: 0; inset-inline: 0; height: 4px; background: linear-gradient(to right, #006875, #00e3fd); }
+.lc-eyebrow { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: #006875; margin: 0 0 0.375rem; }
+:global(body.rtl) .lc-eyebrow { letter-spacing: 0; font-size: 0.75rem; }
+.lc-title { font-size: 1.125rem; font-weight: 800; color: #00253b; line-height: 1.3; margin: 0 0 0.375rem; }
+.lc-sub { font-size: 0.8125rem; color: #5a6475; line-height: 1.5; margin: 0 0 0.875rem; }
+.lc-field { display: block; margin-bottom: 0.5rem; }
+/* Labels stay for screen readers; the placeholder names each field on screen. */
+.lc-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lc-input {
+  width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #cfd5dc; background: #fbfcfe;
+  font-size: 0.875rem; font-family: inherit; color: #111c2d; outline: none; transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.lc-input:focus { border-color: #006875; background: #fff; box-shadow: 0 0 0 3px rgba(0,104,117,0.12); }
+.lc-input::placeholder { color: #7d8790; }
+.lc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.lc-btn {
+  width: 100%; margin-top: 0.375rem; padding: 12px; border: none; border-radius: 10px; cursor: pointer;
+  background: #00253b; color: #fff; font-weight: 700; font-size: 0.9375rem; font-family: inherit;
+  transition: background .2s, transform .15s;
+}
+.lc-btn:hover { background: #003a57; transform: translateY(-1px); }
+.lc-btn:disabled { opacity: 0.7; cursor: wait; transform: none; }
+.lc-status { font-size: 0.8125rem; color: #b42318; margin: 0.5rem 0 0; min-height: 0; }
+.lc-status:empty { display: none; }
+.lc-done { display: none; align-items: flex-start; gap: 10px; padding: 0.25rem 0; }
+.lc-done p { margin: 0; font-size: 0.9375rem; color: #00253b; font-weight: 600; line-height: 1.55; }
+.lc-done-ico { width: 30px; height: 30px; border-radius: 50%; background: #006875; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lead-card.is-done #side-lead-form { display: none; }
+.lead-card.is-done .lc-done { display: flex; }
+.lead-card :global(.field-error-msg) { margin: 4px 0 0; font-size: 0.75rem; }
 
-/* ─── Mobile share ─── */
-.mobile-share { display: none; align-items: center; gap: 10px; margin: 2rem 0 0; padding: 1.25rem; background: #fff; border: 1px solid rgba(0,37,59,0.08); border-radius: 14px; }
-.ms-label { font-size: 0.875rem; font-weight: 700; color: #00253b; margin-right: auto; }
-.ms-btn { display: flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 8px; border: 1px solid rgba(0,37,59,0.12); background: #fff; font-size: 0.8125rem; font-weight: 600; color: #006875; text-decoration: none; transition: background 0.15s; }
-.ms-btn:hover { background: rgba(0,104,117,0.06); }
+/* Related list */
+.side-related { background: #fff; border: 1px solid rgba(0,37,59,0.08); border-radius: 20px; padding: 1.125rem 1rem 0.75rem; box-shadow: var(--shadow-card); }
+.sr-label { font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: #006875; margin: 0 0 0.5rem; padding-inline-start: 0.375rem; }
+:global(body.rtl) .sr-label { letter-spacing: 0; font-size: 0.8125rem; }
+.sr-list { list-style: none; margin: 0; padding: 0; }
+.sr-list li + li { border-top: 1px solid rgba(0,37,59,0.07); }
+.sr-item { display: flex; gap: 12px; align-items: center; padding: 0.5rem 0.375rem; border-radius: 12px; text-decoration: none; transition: background .15s; }
+.sr-item:hover { background: rgba(0,104,117,0.05); }
+.sr-thumb { width: 52px; height: 52px; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+.sr-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sr-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sr-title { font-size: 0.84rem; font-weight: 700; color: #00253b; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color .15s; }
+.sr-item:hover .sr-title { color: #006875; }
+.sr-cat { font-size: 0.6875rem; color: #6b7680; font-weight: 600; }
+
+/* ─── Keep reading (full width, under the article) ─── */
+.keep-reading { background: #f4f7fb; border-top: 1px solid rgba(0,37,59,0.07); padding: 3.25rem 0 3.75rem; }
+.kr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.kr-heading { font-size: 1.625rem; font-weight: 800; color: #00253b; letter-spacing: -0.025em; margin: 0; }
+:global(body.rtl) .kr-heading { letter-spacing: 0; }
+.kr-all { font-size: 0.875rem; font-weight: 700; color: #006875; text-decoration: none; }
+.kr-all:hover { text-decoration: underline; }
+.kr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.kr-card {
+  background: #fff; border: 1px solid rgba(0,37,59,0.08); border-radius: 18px; overflow: hidden;
+  display: flex; flex-direction: column; text-decoration: none;
+  box-shadow: var(--shadow-card); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s;
+}
+.kr-card:hover { transform: translateY(-4px); border-color: rgba(0,104,117,0.18); box-shadow: var(--shadow-card-hover); }
+.kr-card:focus-visible { outline: 3px solid #006875; outline-offset: 3px; }
+.kr-img { display: block; aspect-ratio: 16/9; overflow: hidden; }
+.kr-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
+.kr-card:hover .kr-img img { transform: scale(1.04); }
+.kr-body { display: flex; flex-direction: column; gap: 8px; padding: 1.125rem 1.25rem 1.125rem; flex: 1; }
+.kr-tag { display: inline-flex; width: fit-content; padding: 2px 10px; border-radius: 100px; font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(0,104,117,0.10); color: #004f58; border: 1px solid rgba(0,104,117,0.18); }
+:global(body.rtl) .kr-tag { letter-spacing: 0; font-size: 0.75rem; }
+.kr-title { font-size: 1.0625rem; font-weight: 700; color: #00253b; line-height: 1.4; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color .2s; }
+.kr-card:hover .kr-title { color: #006875; }
+.kr-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; }
+.kr-date { font-size: 0.75rem; color: #6b7680; }
+.kr-read { font-size: 0.8125rem; font-weight: 700; color: #006875; }
+
+/* ─── Tablet ─── */
+@media (max-width: 1080px) {
+  .body-grid { grid-template-columns: minmax(0, 1fr) 290px; gap: 2.5rem; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr) 300px; gap: 2rem; }
+}
 
 /* ─── Mobile ─── */
-@media (max-width: 768px) {
+@media (max-width: 860px) {
   .ah-wrap { padding: 0 1.25rem; }
-  .article-hero { padding: 48px 0 40px; }
-  .hero-grid { grid-template-columns: 1fr; gap: 1.75rem; }
-  .hero-grid--solo { grid-template-columns: 1fr; }
-  .hero-cover { aspect-ratio: 16/9; border-radius: 14px; }
-  .hero-title { font-size: 1.75rem; }
+  .article-hero { padding: 80px 0 24px; }
+  .breadcrumb { margin-bottom: 0.875rem; font-size: 0.75rem; }
+  .hero-grid, .hero-grid--solo { grid-template-columns: 1fr; gap: 1.25rem; }
+  .hero-cover { aspect-ratio: 2/1; border-radius: 14px; order: -1; }
+  .hero-title { font-size: 1.625rem; }
+  .hero-desc { font-size: 0.9375rem; }
   .share-btns { display: none; }
 
-  .page-body { padding: 2rem 0 3rem; }
-  .body-grid { grid-template-columns: 1fr; gap: 0; }
-  .sidebar { display: none; }
-  .toc-accordion { display: block; }
+  .page-body { padding: 1.5rem 0 2.5rem; }
+  .body-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .sidebar-inner { position: static; }
+  .side-related { display: none; }
 
-  .kp-grid { grid-template-columns: 1fr; }
-  .kp-item:nth-child(even) { padding-left: 0; border-left: none; }
-  .kp-item:nth-child(2) { border-bottom: 1px dashed rgba(0,37,59,0.08); }
-  .key-points { padding: 1.25rem 1.25rem 1.25rem 1.5rem; margin-bottom: 2rem; }
+  .takeaways { padding: 1.25rem 1.125rem 1rem 1.375rem; border-radius: 18px; margin-bottom: 1.75rem; }
+  .tk-grid { grid-template-columns: 1fr; gap: 0.25rem; }
+  .tk-heading { font-size: 1.0625rem; margin-bottom: 0.875rem; }
 
-  .related-grid { grid-template-columns: 1fr; }
+  .inline-cta { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .ic-btn { width: 100%; }
   .cta-band { border-radius: 14px; padding: 2rem 1.5rem; }
-  .mobile-share { display: flex; }
 
-  :global(.inline-cta) { flex-direction: column; align-items: flex-start; gap: 1rem; }
-  :global(.ic-btn) { width: 100%; justify-content: center; }
+  .kr-grid { grid-template-columns: 1fr; gap: 14px; }
+  .kr-card { flex-direction: row; }
+  .kr-img { width: 112px; aspect-ratio: auto; flex-shrink: 0; }
+  .kr-body { padding: 0.875rem 1rem; }
+  .kr-title { font-size: 0.9375rem; }
+  .kr-date { display: none; }
 
   .prose :global(table) { display: block; overflow-x: auto; }
 }
 </style>
 
 <script>
+  import { checkEmail, checkPhoneFree, showFieldError, clearFieldError, pageLang } from '../scripts/lead-validation';
+
   // Progress bar
   const bar = document.getElementById('progress-bar');
   function updateProgress() {
@@ -593,17 +925,17 @@ const cardGradients = [
   window.addEventListener('scroll', updateProgress, { passive: true });
   updateProgress();
 
-  // Read time from article body word count
-  const articleBody = document.getElementById('article-body');
-  const rtEl = document.getElementById('read-time-text');
-  if (articleBody && rtEl) {
-    const words = (articleBody.textContent ?? '').trim().split(/\s+/).filter(Boolean).length;
-    const mins = Math.max(1, Math.round(words / 200));
-    rtEl.textContent = `${mins} min read`;
+  // Sidebar: publish the column's height so its sticky offset can keep the
+  // whole column reachable (see .sidebar-inner).
+  const sidebar = document.getElementById('sidebar-inner');
+  if (sidebar && 'ResizeObserver' in window) {
+    const setHeight = () => sidebar.style.setProperty('--sb-h', `${sidebar.offsetHeight}px`);
+    new ResizeObserver(setHeight).observe(sidebar);
+    setHeight();
   }
 
-  // Share URLs built at runtime from current page URL
-  // Prefer the canonical URL so query strings and #hash fragments never get shared
+  // Share URLs built at runtime. Prefer the canonical URL so query strings and
+  // #hash fragments never get shared.
   const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
   const pageUrl = canonical || window.location.origin + window.location.pathname;
   const liHref = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`;
@@ -615,102 +947,101 @@ const cardGradients = [
   const waHref = isMobile
     ? `https://api.whatsapp.com/send?text=${waText}`
     : `https://web.whatsapp.com/send?text=${waText}`;
-  (['share-li', 'ms-li'] as string[]).forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.setAttribute('href', liHref);
-  });
-  (['share-wa', 'ms-wa'] as string[]).forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.setAttribute('href', waHref);
-  });
+  document.querySelectorAll<HTMLAnchorElement>('[data-share="li"]').forEach((a) => a.setAttribute('href', liHref));
+  document.querySelectorAll<HTMLAnchorElement>('[data-share="wa"]').forEach((a) => a.setAttribute('href', waHref));
 
-  // Auto-generate ToC from h2s in article body
-  function slugify(text: string): string {
-    return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  }
-  const tocSidebar = document.getElementById('toc-sidebar');
-  const tocMobile = document.getElementById('toc-mobile');
-  const h2s = articleBody ? Array.from(articleBody.querySelectorAll('h2')) : [];
-
-  if (h2s.length > 0) {
-    h2s.forEach((h2, idx) => {
-      if (!h2.id) h2.id = slugify(h2.textContent ?? '') || `section-${idx}`;
-      h2.setAttribute('data-toc', h2.id);
-      const text = (h2.textContent ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const linkHtml = `<a class="toc-link" href="#${h2.id}" data-section="${h2.id}"><span class="toc-pip"></span><span class="toc-text">${text}</span></a>`;
-      if (tocSidebar) tocSidebar.insertAdjacentHTML('beforeend', linkHtml);
-      if (tocMobile) tocMobile.insertAdjacentHTML('beforeend', linkHtml);
-    });
-
-    // Highlight active section on scroll
-    const tocLinks = document.querySelectorAll<HTMLAnchorElement>('.toc-link[data-section]');
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          const id = entry.target.getAttribute('data-toc');
-          tocLinks.forEach(l => l.classList.toggle('active', l.getAttribute('data-section') === id));
-        }
-      });
-    }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
-    h2s.forEach(h2 => observer.observe(h2));
-  }
-
-  // Mobile ToC accordion toggle
-  const tocBtn = document.getElementById('toc-acc-btn');
-  const tocBody = document.getElementById('toc-mobile');
-  if (tocBtn && tocBody) {
-    tocBtn.addEventListener('click', () => {
-      const expanded = tocBtn.getAttribute('aria-expanded') === 'true';
-      tocBtn.setAttribute('aria-expanded', String(!expanded));
-      tocBody.classList.toggle('open', !expanded);
-      tocBody.setAttribute('aria-hidden', String(expanded));
-    });
-  }
-
-  // Key Takeaways expand / collapse
-  document.querySelectorAll<HTMLButtonElement>('.kp-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const item = btn.closest<HTMLElement>('.kp-item');
-      if (!item) return;
-      const open = item.classList.toggle('open');
-      btn.textContent = open ? '−' : '+';
-      btn.setAttribute('aria-expanded', String(open));
-    });
+  // Copy link (uses the native share sheet on phones that have one)
+  const copyBtn = document.getElementById('share-copy');
+  const copyLabel = document.getElementById('share-copy-label');
+  copyBtn?.addEventListener('click', async () => {
+    if (isMobile && navigator.share) {
+      try {
+        await navigator.share({ title: document.title, url: pageUrl });
+        return;
+      } catch {
+        // cancelled: fall through to copying
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(pageUrl);
+      if (copyLabel) {
+        const original = copyLabel.textContent;
+        copyLabel.textContent = copyBtn.dataset.copied ?? 'Copied';
+        setTimeout(() => { copyLabel.textContent = original; }, 2000);
+      }
+    } catch {
+      // clipboard unavailable; nothing useful to do silently
+    }
   });
 
-  // Inject inline CTA before the 2nd h2 in the article
-  if (articleBody && h2s.length >= 2) {
-    const ctaHtml = `<div class="inline-cta"><div class="ic-icon">🎯</div><div class="ic-text"><h4>Not sure which process to automate first?</h4><p>Our free AI audit maps your workflows and ranks opportunities by ROI, done in 45 minutes.</p></div><button type="button" data-action="openModal:this" data-source="blog_inline_cta" class="ic-btn">Get Free Audit →</button></div>`;
-    h2s[1].insertAdjacentHTML('beforebegin', ctaHtml);
-  }
+  // Sidebar lead form → /api/submit-lead (same endpoint as the site modal)
+  const form = document.getElementById('side-lead-form') as HTMLFormElement | null;
+  const card = document.getElementById('lead-card');
+  const status = document.getElementById('side-lead-status');
+  if (form && card) {
+    const lang = pageLang();
+    const field = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const nameEl = field('sl-name');
+    const companyEl = field('sl-company');
+    const emailEl = field('sl-email');
+    const phoneEl = field('sl-phone');
+    [nameEl, companyEl, emailEl, phoneEl].forEach((el) => el.addEventListener('input', () => clearFieldError(el)));
 
-  // Newsletter form — adds the email to the Resend newsletter segment
-  const nlForm = document.getElementById('nl-form');
-  if (nlForm) {
-    nlForm.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = nlForm.querySelector<HTMLButtonElement>('button');
-      const input = nlForm.querySelector<HTMLInputElement>('input[type="email"]');
-      const honeypot = nlForm.querySelector<HTMLInputElement>('input[name="website"]');
-      if (!btn || !input) return;
-      if (!input.checkValidity()) {
-        input.reportValidity();
+      if (status) status.textContent = '';
+      let ok = true;
+      for (const el of [nameEl, companyEl]) {
+        if (!el.value.trim()) { showFieldError(el, form.dataset.required ?? ''); ok = false; }
+      }
+      const email = checkEmail(emailEl.value, lang);
+      if (!email.ok) { showFieldError(emailEl, email.error ?? ''); ok = false; }
+      const phone = checkPhoneFree(phoneEl.value, lang);
+      if (!phone.ok) { showFieldError(phoneEl, phone.error); ok = false; }
+      if (!ok || !phone.ok) {
+        form.querySelector<HTMLInputElement>('.field-invalid')?.focus();
         return;
       }
+
+      const btn = form.querySelector<HTMLButtonElement>('.lc-btn')!;
+      const label = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'Subscribing…';
+      btn.textContent = form.dataset.sending ?? label;
+
+      const params = new URLSearchParams(location.search);
+      const payload = {
+        full_name: nameEl.value.trim(),
+        company_name: companyEl.value.trim(),
+        work_email: emailEl.value.trim(),
+        whatsapp: phone.e164,
+        website: (form.elements.namedItem('website') as HTMLInputElement | null)?.value ?? '',
+        source: form.dataset.source ?? 'blog_sidebar',
+        page_source: location.pathname,
+        utm_source: params.get('utm_source') ?? undefined,
+        utm_medium: params.get('utm_medium') ?? undefined,
+        utm_campaign: params.get('utm_campaign') ?? undefined,
+      };
+      // First-party tracker records the lead with the visit, even if the CRM write fails.
+      document.dispatchEvent(new CustomEvent('ln:lead', { detail: {
+        form: payload.source,
+        data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp },
+      } }));
+
       try {
-        const res = await fetch('/api/subscribe', {
+        const res = await fetch('/api/submit-lead', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: input.value.trim(), website: honeypot?.value ?? '' }),
+          body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error(String(res.status));
-        btn.textContent = 'Subscribed ✓';
-        input.disabled = true;
+        const w = window as unknown as { gtag?: (...a: unknown[]) => void; fbq?: (...a: unknown[]) => void };
+        w.gtag?.('event', 'lead_form_submit', { page_path: location.pathname, form: payload.source });
+        w.fbq?.('track', 'Lead', { content_name: payload.source });
+        card.classList.add('is-done');
       } catch {
-        btn.textContent = 'Try again';
         btn.disabled = false;
+        btn.textContent = label;
+        if (status) status.textContent = form.dataset.error ?? '';
       }
     });
   }
