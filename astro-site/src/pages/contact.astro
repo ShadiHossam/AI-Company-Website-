@@ -18,7 +18,7 @@ const contactFaqs = [
   { question: "What should I prepare before the call?", answer: "Nothing formal. It helps if you can roughly describe the task or process that's eating your team's time, but you don't need numbers, a deck, or a technical brief. We'll ask the right questions on the call." },
   { question: "Is the consultation really free, no strings attached?", answer: "Yes. The 30-minute call costs nothing and carries no obligation. If AI doesn't make sense for your business right now, we'll tell you that directly instead of pushing a sale." },
   { question: "Can we talk in Arabic?", answer: "Yes. Our team is available in Arabic and English. Tell us your preference when you book, or just message us on WhatsApp in whichever language you're comfortable with." },
-  { question: "Do you meet in person in Dubai?", answer: "Yes. Mention it in the notes field when booking, or just tell us on WhatsApp, and we'll arrange a time to meet at our Business Bay office, or we can visit your premises depending on the project." },
+  { question: "Do you meet in person in Dubai?", answer: "Yes. Mention it in the notes field when booking, or just tell us on WhatsApp, and we'll arrange a time to meet in Dubai, or we can visit your premises depending on the project." },
 ];
 
 const contactFaqLdJson = {
@@ -46,10 +46,10 @@ const contactLdJson = [
       email: 'info@lenooai.com',
       address: {
         '@type': 'PostalAddress',
-        streetAddress: 'Business Bay',
         addressLocality: 'Dubai',
         addressCountry: 'AE',
       },
+      hasMap: 'https://www.google.com/maps?cid=5000772921632297379',
       openingHoursSpecification: {
         '@type': 'OpeningHoursSpecification',
         dayOfWeek: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
@@ -92,9 +92,9 @@ const contactLdJson = [
   <h1>{g('hero_h1', "Let's Talk About Your AI Opportunity.")}</h1>
   <p style="color:rgba(255,255,255,0.72); font-size:1.125rem; max-width:600px; margin:1.5rem auto 0;">{g('hero_subtext', "Book a free 30-minute call. Tell us about your business. We'll tell you honestly if and how AI can help, and what it would cost.")}</p>
   <div class="trust-chips" style="justify-content:center; margin:1.75rem 0 2rem;">
-    <span class="tchip">No commitment required</span>
+    <span class="tchip">No commitment</span>
     <span class="tchip">Reply within 24 hours</span>
-    <span class="tchip">Available in Arabic &amp; English</span>
+    <span class="tchip">Arabic &amp; English</span>
   </div>
   <a href="#book" class="btn-primary">Book Your Free Consultation</a>
 
@@ -220,11 +220,11 @@ const contactLdJson = [
               </div>
               <div>
                 <label class="form-label" for="c-email">Email *</label>
-                <input class="form-input" id="c-email" type="email" autocomplete="email" placeholder="you@email.com" required />
+                <input class="form-input" id="c-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@email.com" required />
               </div>
               <div>
                 <label class="form-label" for="c-whatsapp">WhatsApp Number *</label>
-                <input class="form-input" id="c-whatsapp" type="tel" autocomplete="tel" placeholder="+971 50 123 4567" required />
+                <input class="form-input" id="c-whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+971 50 123 4567" required />
               </div>
               <div style="grid-column:1/-1;">
                 <label class="form-label" for="c-title">Job Title / Role</label>
@@ -314,7 +314,7 @@ const contactLdJson = [
 
             <div style="background:rgba(0,104,117,0.06); border:1px solid rgba(0,104,117,0.20); border-radius:12px; padding:1rem; margin-top:1.25rem; display:flex; align-items:flex-start; gap:12px;">
               <span class="material-symbols-outlined" aria-hidden="true" style="color:#d97706; font-size:20px; flex-shrink:0; margin-top:2px;" data-icon="shield"></span>
-              <p style="color:#42474e; font-size:0.8125rem; line-height:1.6; margin:0;"><strong style="color:#00253b;">100% risk-free.</strong> The call is free. If you proceed and aren't satisfied with the AI system we build, we refund 100% of your investment. No conditions.</p>
+              <p style="color:#42474e; font-size:0.8125rem; line-height:1.6; margin:0;"><strong style="color:#00253b;">100% risk-free.</strong> The call is free. If you proceed and aren't satisfied with the AI system we build, we refund 100% of the project fees. Details are in our <a href="/terms" style="color:inherit; text-decoration:underline;">Terms</a>.</p>
             </div>
 
             <div style="margin-top:1.5rem;">
@@ -368,6 +368,8 @@ const contactLdJson = [
 </section>
 
 <script>
+  import { checkEmail, checkPhoneFree, pageLang } from '../scripts/lead-validation';
+
   let currentContactStep = 1;
 
   type ValidatableField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -395,6 +397,14 @@ const contactLdJson = [
     field.setAttribute('aria-describedby', errId);
   }
 
+  // Email and WhatsApp get real format checks (shared with the booking modal);
+  // everything else uses the browser's required/empty check.
+  function fieldProblem(field: ValidatableField): string {
+    if (field.id === 'c-email') { const r = checkEmail(field.value, pageLang()); return r.ok ? '' : r.error!; }
+    if (field.id === 'c-whatsapp') { const r = checkPhoneFree(field.value, pageLang()); return r.ok ? '' : r.error; }
+    return field.checkValidity() ? '' : field.validationMessage;
+  }
+
   function validateContactStep(n: number): boolean {
     const step = document.getElementById('cf-step-' + n);
     if (!step) return true;
@@ -403,8 +413,9 @@ const contactLdJson = [
     );
     let firstInvalid: ValidatableField | null = null;
     for (const field of fields) {
-      if (!field.checkValidity()) {
-        showFieldError(field, field.validationMessage);
+      const problem = fieldProblem(field);
+      if (problem) {
+        showFieldError(field, problem);
         if (!firstInvalid) firstInvalid = field;
       } else {
         clearFieldError(field);
@@ -451,6 +462,8 @@ const contactLdJson = [
       return;
     }
     if (!validateContactStep(2)) return;
+    const phone = checkPhoneFree(wa);
+    if (!phone.ok) { contactStep(1); validateContactStep(1); return; }
 
     const btn = document.getElementById('contact-submit-btn') as HTMLButtonElement;
     btn.disabled = true;
@@ -459,7 +472,7 @@ const contactLdJson = [
       full_name:      name,
       company_name:   company,
       work_email:     email,
-      whatsapp:       wa.startsWith('+') ? wa : '+971' + wa.replace(/^0+/, '').replace(/\D/g, ''),
+      whatsapp:       phone.e164,
       job_title:      (document.getElementById('c-title') as HTMLInputElement)?.value?.trim() ?? '',
       industry:       (document.getElementById('c-industry') as HTMLSelectElement)?.value ?? '',
       company_size:   (document.getElementById('c-size') as HTMLSelectElement)?.value ?? '',
@@ -501,8 +514,7 @@ const contactLdJson = [
     window.initCalendly(document.querySelector<HTMLElement>('#cf-step-3 .calendly-inline-widget'), {
       name: payload.full_name,
       email: payload.work_email,
-      a1: payload.company_name,
-      a3: `WhatsApp: ${payload.whatsapp}` + (payload.main_challenge ? `\n${payload.main_challenge}` : ''),
+      ...window.calendlyAnswers(payload.company_name, payload.main_challenge, payload.whatsapp),
     });
   }
 
