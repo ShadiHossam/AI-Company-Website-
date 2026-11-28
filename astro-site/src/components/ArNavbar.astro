@@ -8,6 +8,12 @@ interface Props {
 }
 const { enPath } = Astro.props;
 
+// The switch must always be there. enPath is null when the page has no exact
+// English twin (kept null on purpose for hreflang), so fall back to the
+// closest English hub instead of hiding the button.
+const enSwitchHref = enPath
+  ?? (Astro.url.pathname.startsWith('/ar/blog') ? '/blog' : '/');
+
 // Marketing sub-pages go live one a day (see arRollout.ts); only link the live ones.
 const marketingPages = [
   { href: '/ar/industries/marketing/seo',                   label: 'تحسين محركات البحث' },
@@ -94,15 +100,16 @@ const marketingPages = [
       <a href="/ar/careers" class="nav-link text-sm">الوظائف</a>
     </div>
     <div class="hidden md:flex items-center gap-3">
-      {enPath && (
-        <a href={enPath} class="lang-switch" lang="en" hreflang="en-ae" aria-label="Switch to English">EN</a>
-      )}
+      <a href={enSwitchHref} class="lang-switch" lang="en" aria-label="Switch to English">EN</a>
       <button data-action="openModal:this" data-source="ar_navbar" class="btn-primary text-sm py-2.5 px-5">احجز استشارة مجانية</button>
     </div>
+    <div class="md:hidden flex items-center gap-2">
+    <a href={enSwitchHref} class="lang-switch" lang="en" aria-label="Switch to English">EN</a>
     <button id="hamburger" data-action="toggleMenu" class="md:hidden p-2 rounded-lg cursor-pointer" style="background:rgba(255,255,255,0.12);" aria-label="فتح القائمة" aria-expanded="false">
       <svg id="ham-icon" viewBox="0 0 24 24" fill="none" class="w-6 h-6" stroke="#fff" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       <svg id="close-icon" viewBox="0 0 24 24" fill="none" class="w-6 h-6 hidden" stroke="#fff" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
     </button>
+    </div>
   </div>
   <div id="mobile-menu" class="md:hidden" style="border-top:1px solid rgba(0,37,59,0.10);background:#f9f9ff;">
     <div class="container py-4 flex flex-col gap-4">

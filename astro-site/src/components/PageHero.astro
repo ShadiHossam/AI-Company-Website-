@@ -63,14 +63,42 @@ function defaultSrc(src: string): string {
 }
 
 const layout = image ? 'ph-split' : 'ph-center';
+
+/**
+ * Every split hero uses a two-tone headline: white lead + cyan accent line.
+ * Pages that already mark their accent with .gradient-text are left alone;
+ * for the rest (CMS-editable or data-driven h1s) the accent is added here:
+ * the second sentence if there is one, else a closing "in …" / "في …"
+ * phrase, else the last two words.
+ */
+function accentH1(html: string): string {
+  return html.replace(/<h1([^>]*)>([\s\S]*?)<\/h1>/, (whole, attrs, inner) => {
+    if (inner.includes('gradient-text') || /<[a-z]/i.test(inner)) return whole;
+    const text = inner.trim();
+    let lead = '', accent = '';
+    let s = text.match(/^([\s\S]+?[.!?؟])\s+([\s\S]+)$/);
+    if (s) { lead = s[1] + ' '; accent = s[2]; }
+    else if ((s = text.match(/^([\s\S]+?)\s((?:in|في)\s\S+(?:\s\S+)?)$/))) {
+      lead = s[1] + ' '; accent = s[2];
+    }
+    else {
+      const words = text.split(/\s+/);
+      if (words.length < 4) return whole;
+      lead = words.slice(0, -2).join(' ') + ' ';
+      accent = words.slice(-2).join(' ');
+    }
+    return `<h1${attrs}>${lead}<span class="gradient-text">${accent}</span></h1>`;
+  });
+}
+
+const slotHtml = await Astro.slots.render('default');
+const copyHtml = image ? accentH1(slotHtml) : slotHtml;
 const srcset = image ? srcsetFor(image.src) : undefined;
 ---
 
 <Tag class={`hero-section ph ${layout} ${extraClass}`.trim()}>
   <div class="container ph-inner">
-    <div class="ph-copy">
-      <slot />
-    </div>
+    <div class="ph-copy" set:html={copyHtml} />
     {image && (
       <figure class="ph-media">
         <img
@@ -121,6 +149,41 @@ const srcset = image ? srcsetFor(image.src) : undefined;
     max-width: 18ch;
   }
   .ph-split .ph-copy :global(p) { max-width: 56ch; }
+  /* Accent always starts its own line, so every hero headline has the
+     same white-lead / cyan-second-line shape in EN and AR. */
+  .ph-split .ph-copy :global(h1 .gradient-text) { display: block; }
+
+  /* Hero trust points: a light check-mark row, not heavy pills. Scoped to
+     inner-page heroes; the homepage keeps its own icon chips. */
+  .ph :global(.trust-chips) { gap: 0.75rem 1.75rem; }
+  .ph :global(.tchip) {
+    gap: 0.55rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: rgba(255,255,255,0.86);
+  }
+  .ph :global(.tchip)::before {
+    content: '\2713';
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 50%;
+    background: rgba(0,227,253,0.16);
+    box-shadow: inset 0 0 0 1px rgba(0,227,253,0.4);
+    color: #00e3fd;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+  }
 
   .ph-media {
     position: relative;

@@ -42,9 +42,16 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (!full_name?.trim() || !company_name?.trim() || !work_email?.trim() || !whatsapp?.trim()) {
     return new Response(JSON.stringify({ error: 'Missing required fields' }), { status: 400 });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(work_email.trim())) {
+  if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(work_email.trim()) || work_email.includes('..')) {
     return new Response(JSON.stringify({ error: 'Invalid email' }), { status: 400 });
   }
+  // Store WhatsApp as +<country code><digits> only (the forms send it that way);
+  // spaces/dashes are tolerated and stripped, letters or a missing + are rejected.
+  const phone = whatsapp.trim().replace(/[\s\-().]/g, '');
+  if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+    return new Response(JSON.stringify({ error: 'Invalid phone' }), { status: 400 });
+  }
+  body.whatsapp = phone;
 
   // IP rate limiting
   const ip = getClientIp(request, clientAddress);
@@ -67,7 +74,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     full_name:       full_name.trim(),
     company_name:    company_name.trim(),
     work_email:      work_email.trim().toLowerCase(),
-    whatsapp:        whatsapp.trim(),
+    whatsapp:        phone,
     job_title:       body.job_title?.trim() ?? null,
     industry:        body.industry ?? null,
     company_size:    body.company_size ?? null,

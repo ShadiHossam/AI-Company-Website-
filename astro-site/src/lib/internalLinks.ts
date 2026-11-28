@@ -1,5 +1,5 @@
 import { PENDING_PAGES } from '../data/pendingPages';
-import type { IndustryServiceRelation, RelatedLink } from '../data/pageRelations';
+import type { IndustryServiceRelation, RelatedLink, TopicCluster } from '../data/pageRelations';
 
 export function normalizePath(path: string): string {
   if (path.length > 1 && path.endsWith('/')) {
@@ -13,13 +13,14 @@ export function isPageLive(path: string): boolean {
 }
 
 export interface RelatedLinksResult {
-  heading: 'Related Services' | 'Related Industries';
+  heading: 'Related Services' | 'Related Industries' | 'More on This Topic';
   links: RelatedLink[];
 }
 
 export function getRelatedLinks(
   path: string,
-  relations: IndustryServiceRelation[]
+  relations: IndustryServiceRelation[],
+  clusters: TopicCluster[] = []
 ): RelatedLinksResult | null {
   const normalized = normalizePath(path);
 
@@ -33,6 +34,14 @@ export function getRelatedLinks(
     .map((r) => r.industry);
   if (industries.length > 0) {
     return { heading: 'Related Industries', links: industries };
+  }
+
+  const cluster = clusters.find((c) => c.pages.some((p) => p.path === normalized));
+  if (cluster) {
+    const siblings = cluster.pages.filter((p) => p.path !== normalized);
+    if (siblings.length > 0) {
+      return { heading: 'More on This Topic', links: siblings };
+    }
   }
 
   return null;

@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../data/pendingPages', () => ({ PENDING_PAGES: ['/industries/pharmacies'] }));
 
 import { isPageLive, getRelatedLinks } from '../../lib/internalLinks';
-import type { IndustryServiceRelation } from '../../data/pageRelations';
+import type { IndustryServiceRelation, TopicCluster } from '../../data/pageRelations';
 
 describe('isPageLive', () => {
   it('returns true for a path not in the pending list', () => {
@@ -56,5 +56,25 @@ describe('getRelatedLinks', () => {
   it('normalizes a trailing slash before matching', () => {
     const result = getRelatedLinks('/industries/retail/', testRelations);
     expect(result?.heading).toBe('Related Services');
+  });
+
+  const clusters: TopicCluster[] = [
+    { pages: [
+      { path: '/guides', label: 'Guides' },
+      { path: '/guides/a', label: 'A' },
+      { path: '/guides/b', label: 'B' },
+    ]},
+  ];
+
+  it('falls back to topic-cluster siblings, excluding the current page', () => {
+    expect(getRelatedLinks('/guides/a', testRelations, clusters)).toEqual({
+      heading: 'More on This Topic',
+      links: [{ path: '/guides', label: 'Guides' }, { path: '/guides/b', label: 'B' }],
+    });
+  });
+
+  it('prefers an industry/service relation over a cluster', () => {
+    const withRetail: TopicCluster[] = [{ pages: [{ path: '/industries/retail', label: 'Retail' }, { path: '/x', label: 'X' }] }];
+    expect(getRelatedLinks('/industries/retail', testRelations, withRetail)?.heading).toBe('Related Services');
   });
 });

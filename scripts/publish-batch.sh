@@ -4,7 +4,7 @@
 # Usage: publish-batch.sh <queue_file> <count>
 set -uo pipefail
 
-REPO="/Users/chadihossam/Documents/Claude Code Project/AI Company"
+REPO="/Users/shadi/Documents/Claude Code Project/AI Company"
 QUEUE="$1"
 COUNT="$2"
 LOG="$REPO/scripts/daily-publish.log"

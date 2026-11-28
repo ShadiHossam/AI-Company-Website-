@@ -1,11 +1,11 @@
 ---
 // Booking / WhatsApp prompt, centered on screen. Ported from New Golden
 // Office's ContactPopup. It opens after 15 seconds of *visible* time on the
-// page or once the visitor scrolls to 80% of it, whichever comes first. After
-// it has shown, it comes back on the 3rd page after that (same 15s / 80%
-// trigger) or after 2 more minutes on the site, whichever comes first. A
+// page or once the visitor scrolls to 80% of it, whichever comes first. It
+// shows at most once per visitor every 7 days, whether they closed it or just
+// navigated away with it open (shared across tabs via localStorage). A
 // visitor who opens WhatsApp or the booking form, clicks email or phone, or
-// sends a form doesn't see it again for 24 hours.
+// sends a form doesn't see it again for 7 days either.
 // Copy comes from lib/popupCopy.ts, in the page's language (en / ar).
 //
 // Tracking: "Book" is a button carrying data-source="popup" that opens the
@@ -22,13 +22,11 @@ interface Props {
   lang: PopupLang;
   delaySeconds?: number;
   scrollPercent?: number;
-  /** After a show: pages until it may show again. */
-  repeatPages?: number;
-  /** After a show: visible seconds on the site until it shows again. */
-  repeatSeconds?: number;
+  /** After a show: days until it may show again. */
+  repeatDays?: number;
 }
 
-const { copy, lang, delaySeconds = 15, scrollPercent = 80, repeatPages = 3, repeatSeconds = 120 } = Astro.props;
+const { copy, lang, delaySeconds = 15, scrollPercent = 80, repeatDays = 7 } = Astro.props;
 const ui = POPUP_UI[lang];
 const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy.waMessage)}`;
 ---
@@ -42,8 +40,7 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   data-primary={copy.primary}
   data-delay={delaySeconds}
   data-scroll={scrollPercent}
-  data-repeat-pages={repeatPages}
-  data-repeat-seconds={repeatSeconds}
+  data-repeat-days={repeatDays}
   hidden
 >
   <div class="ln-popup-backdrop" data-dismiss="backdrop"></div>
@@ -74,9 +71,6 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       </a>
     </div>
     <p class="ln-popup-hours" data-closed-only>{ui.closed}</p>
-
-    <p class="ln-popup-trust">{ui.trust}</p>
-    <button type="button" class="ln-popup-later" data-dismiss="later">{ui.later}</button>
   </div>
 </div>
 
@@ -107,10 +101,10 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     background: #ffffff;
     border-radius: 20px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
-    padding: 24px 24px 16px;
+    padding: 28px 24px 24px;
     font-family: var(--ui);
     color: var(--ink);
-    text-align: start;
+    text-align: center;
     opacity: 0;
     transform: translateY(12px) scale(0.97);
     transition: opacity 0.25s ease, transform 0.25s ease;
@@ -136,10 +130,11 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   }
   .ln-popup-x svg { width: 16px; height: 16px; }
   .ln-popup-status {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    margin: 0 0 6px;
+    margin: 0 0 8px;
     font-size: 0.82rem;
     font-weight: 700;
     color: var(--green);
@@ -153,7 +148,7 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   }
   .ln-popup-title {
     margin: 0 0 10px;
-    padding-inline-end: 36px;
+    padding-inline: 28px; /* clear the close button on both sides so the centered title stays centered */
     font-family: var(--display);
     font-weight: 800;
     font-size: 1.22rem;
@@ -190,10 +185,13 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   }
   .ln-popup-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
   .ln-popup-btn:focus-visible,
-  .ln-popup-x:focus-visible,
-  .ln-popup-later:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
-  /* Primary = filled, secondary = outline. data-primary is set per page. */
+  .ln-popup-x:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+  /* Primary = filled, secondary = outline. data-primary is set per page.
+     Each button keeps its own colour either way: Book is always teal,
+     WhatsApp is always green, so WhatsApp never shows up in teal. */
   .ln-popup .ln-popup-btn { background: transparent; color: var(--teal); border: 2px solid var(--teal); cursor: pointer; }
+  .ln-popup .ln-popup-wa { color: #0f7a41; border-color: #128a4a; }
+  .ln-popup .ln-popup-wa:hover { background: rgba(18, 138, 74, 0.06); }
   .ln-popup[data-primary='book'] .ln-popup-book,
   .ln-popup[data-primary='wa'] .ln-popup-wa {
     color: #fff;
@@ -203,8 +201,8 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   }
   .ln-popup[data-primary='book'] .ln-popup-book { background: var(--grad-cta); box-shadow: 0 8px 20px -6px rgba(0, 138, 154, 0.5); }
   .ln-popup[data-primary='book'] .ln-popup-book:hover { filter: brightness(1.06); }
-  .ln-popup[data-primary='wa'] .ln-popup-wa { background: #25d366; box-shadow: 0 4px 18px rgba(37, 211, 102, 0.35); }
-  .ln-popup[data-primary='wa'] .ln-popup-wa:hover { background: #1ebe5a; }
+  .ln-popup[data-primary='wa'] .ln-popup-wa { background: #128a4a; box-shadow: 0 8px 20px -6px rgba(18, 138, 74, 0.5); }
+  .ln-popup[data-primary='wa'] .ln-popup-wa:hover { background: #0f7a41; }
   .ln-popup[data-primary='wa'] .ln-popup-actions { flex-direction: column-reverse; }
 
   .ln-popup-hours {
@@ -213,24 +211,6 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     line-height: 1.6;
     color: var(--muted);
     text-align: center;
-  }
-  .ln-popup-trust {
-    margin: 14px 0 4px;
-    font-size: 0.78rem;
-    color: var(--muted);
-    text-align: center;
-  }
-  .ln-popup-later {
-    display: block;
-    margin: 0 auto;
-    padding: 6px 12px;
-    background: none;
-    border: 0;
-    font: inherit;
-    font-size: 0.86rem;
-    color: var(--muted);
-    text-decoration: underline;
-    cursor: pointer;
   }
 
   .ln-popup:not(.is-closed) [data-closed-only],
@@ -241,16 +221,8 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   :global(body.ln-popup-open #form-float) { display: none; }
 
   @media (max-width: 600px) {
-    .ln-popup-card { padding: 22px 18px 14px; }
+    .ln-popup-card { padding: 24px 18px 20px; }
     .ln-popup-title { font-size: 1.1rem; }
-    .ln-popup-hours {
-    margin: 10px 0 0;
-    font-size: 0.8rem;
-    line-height: 1.6;
-    color: var(--muted);
-    text-align: center;
-  }
-  .ln-popup-trust { font-size: 0.72rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .ln-popup-backdrop, .ln-popup-card { transition: none; }
@@ -266,19 +238,19 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
 
     const delayMs = Math.max(3, Number(root.dataset.delay) || 15) * 1000;
     const scrollTarget = Math.min(100, Math.max(10, Number(root.dataset.scroll) || 80));
-    const repeatPages = Math.max(1, Number(root.dataset.repeatPages) || 3);
-    const repeatMs = Math.max(30, Number(root.dataset.repeatSeconds) || 120) * 1000;
-    const CONVERTED_PAUSE = 24 * 60 * 60 * 1000;
+    const DAY = 24 * 60 * 60 * 1000;
+    const repeatMs = Math.max(1, Number(root.dataset.repeatDays) || 7) * DAY;
+    const CONVERTED_PAUSE = 7 * DAY;
     const section = root.dataset.section || 'default';
 
     // Cross-page state, one small JSON blob:
     //   vt     visible ms spent on the site, summed across pages
     //   shown  true once the popup has shown at least once
-    //   sv     vt at the moment it last showed
-    //   pg     pages loaded since it last showed
+    //   last   timestamp it last showed (blocks re-showing for repeatMs)
     //   conv   timestamp of the last contact click or form submit
+    // (sv / pg are leftovers from the old repeat rules, kept for old blobs.)
     // localStorage first; if that's blocked, a cookie; last resort memory.
-    type St = { vt: number; shown: boolean; sv: number; pg: number; conv: number };
+    type St = { vt: number; shown: boolean; sv: number; pg: number; conv: number; last?: number };
     const KEY = 'ln_pp';
     let mem: St | null = null;
     function load(): St {
@@ -297,8 +269,10 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       } catch { /* blocked */ }
     }
 
+    // Visitors who saw it under the old rules (no `last` stamp) count as
+    // having just seen it, so the change doesn't hand them a fresh popup.
     const st = load();
-    if (st.shown) { st.pg += 1; save(st); }
+    if (st.shown && !st.last) { st.last = Date.now(); save(st); }
 
     const paused = () => Date.now() - (load().conv || 0) < CONVERTED_PAUSE;
 
@@ -364,13 +338,15 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     }, { passive: true });
 
     // Why it's due now, or '' if it isn't.
+    // At most once per page load, and once per repeatMs across the site.
+    let shownHere = false;
     function dueReason(): string {
+      if (shownHere) return '';
       const v = load();
-      const onPage = pageMs >= delayMs || reachedScroll;
-      if (!v.shown) return onPage ? (reachedScroll && pageMs < delayMs ? 'scroll' : 'time') : '';
-      if (v.vt + unsaved - v.sv >= repeatMs) return 'repeat_time';
-      if (v.pg >= repeatPages && onPage) return 'repeat_pages';
-      return '';
+      if (v.last && Date.now() - v.last < repeatMs) return '';
+      if (!(pageMs >= delayMs || reachedScroll)) return '';
+      const kind = reachedScroll && pageMs < delayMs ? 'scroll' : 'time';
+      return v.shown ? 'repeat_' + kind : kind;
     }
 
     const isTyping = () => {
@@ -402,10 +378,8 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
 
     function show(trigger: string) {
       flush();
-      const v = load(); v.shown = true; v.sv = v.vt; v.pg = 0; save(v);
-      // A second trigger on this same page needs the 2-minute rule, not the
-      // 15s/80% one, so reset the in-page triggers.
-      pageMs = 0; reachedScroll = false; dueSince = 0;
+      const v = load(); v.shown = true; v.last = Date.now(); v.sv = v.vt; v.pg = 0; save(v);
+      shownHere = true; dueSince = 0;
 
       const open = isOpenNow();
       const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;

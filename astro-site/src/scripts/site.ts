@@ -4,7 +4,10 @@
 // '../scripts/site'`, so Vite already treats it as a module) — this just
 // makes it one as far as TypeScript is concerned too, which `declare global`
 // below requires.
-export {};
+import {
+  pageLang, checkEmail, checkPhone, splitInternational, phoneExample, toLatinDigits,
+  showFieldError, clearFieldError, showEmailSuggestion,
+} from './lead-validation';
 
 function toggleServicesDropdown() {
   const btn = document.getElementById('services-btn');
@@ -71,6 +74,7 @@ function toggleMenu() {
   if (!m || !btn) return;
   const isOpen = m.classList.contains('open');
   m.classList.toggle('open', !isOpen);
+  document.documentElement.classList.toggle('menu-open', !isOpen);
   btn.setAttribute('aria-expanded', String(!isOpen));
   document.getElementById('ham-icon')?.classList.toggle('hidden', !isOpen);
   document.getElementById('close-icon')?.classList.toggle('hidden', isOpen);
@@ -85,6 +89,11 @@ function toggleMobileSection(btn: HTMLElement) {
   const sub = btn.nextElementSibling as HTMLElement | null;
   if (!sub) return;
   const isOpen = sub.classList.contains('open');
+  // Only one section open at a time so the menu stays short.
+  if (!isOpen) {
+    document.querySelectorAll<HTMLElement>('#mobile-menu .mobile-nav-sub.open').forEach(s => s.classList.remove('open'));
+    document.querySelectorAll<HTMLElement>('#mobile-menu .mobile-nav-toggle[aria-expanded="true"]').forEach(t => t.setAttribute('aria-expanded', 'false'));
+  }
   sub.classList.toggle('open', !isOpen);
   btn.setAttribute('aria-expanded', String(!isOpen));
 }
@@ -124,7 +133,7 @@ function loadCalendly(): Promise<void> {
   return calendlyLoad;
 }
 
-type CalendlyPrefill = { name?: string; email?: string; a1?: string; a2?: string; a3?: string };
+type CalendlyPrefill = { name?: string; email?: string; a1?: string; a2?: string; a3?: string; a4?: string };
 
 // Boots (or re-boots) a data-auto-load="false" widget with the details the visitor
 // already typed, so Calendly's own form opens filled in and booking is one click.
@@ -274,23 +283,87 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
   }
 });
 
-// The modal's step divs aren't a real <form>, so the `required` attribute on
-// its inputs never triggers native browser validation on its own — enforce it
-// here before letting the user advance past a step with empty required fields.
-function validateStep(n: number): boolean {
-  const container = document.querySelector('#modal #step-' + n);
-  if (!container) return true;
-  const fields = container.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-    'input[required], select[required], textarea[required]'
-  );
-  for (const field of fields) {
-    if (!field.checkValidity()) {
-      field.reportValidity();
-      return false;
-    }
+// The modal's step divs aren't a real <form>, so nothing validates on its own.
+// Each field gets a friendly inline message (EN or AR, from the page's lang)
+// instead of the browser's tooltip, and the phone is normalised to +<code><digits>.
+const REQUIRED_MSG = {
+  en: { 'full-name': 'Enter your name.', company: 'Enter your company name.' },
+  ar: { 'full-name': 'أدخل اسمك.', company: 'أدخل اسم شركتك.' },
+} as const;
+
+const modalField = (id: string) => document.querySelector<HTMLInputElement>('#modal #' + id);
+
+function phoneAnchor(input: HTMLInputElement) { return input.parentElement ?? input; }
+
+function validateModalField(id: string): boolean {
+  const lang = pageLang();
+  const field = modalField(id);
+  if (!field) return true;
+  if (id === 'email') {
+    const r = checkEmail(field.value, lang);
+    if (!r.ok) { showFieldError(field, r.error!); showEmailSuggestion(field, undefined); return false; }
+    clearFieldError(field);
+    showEmailSuggestion(field, r.suggestion, lang);
+    return true;
+  }
+  if (id === 'whatsapp') {
+    const code = document.querySelector<HTMLSelectElement>('#modal #country-code')?.value ?? '+971';
+    const r = checkPhone(code, field.value, lang);
+    if (!r.ok) { showFieldError(field, r.error, phoneAnchor(field)); return false; }
+    clearFieldError(field);
+    return true;
+  }
+  if (id in REQUIRED_MSG.en) {
+    if (!field.value.trim()) { showFieldError(field, REQUIRED_MSG[lang][id as 'company']); return false; }
+    clearFieldError(field);
   }
   return true;
 }
+
+function validateStep(n: number): boolean {
+  if (n !== 1) return true;
+  let first: HTMLInputElement | null = null;
+  for (const id of ['full-name', 'email', 'company', 'whatsapp']) {
+    if (!validateModalField(id) && !first) first = modalField(id);
+  }
+  first?.focus();
+  return !first;
+}
+
+// Live behaviour on step 1: check a field when the visitor leaves it, re-check as they
+// fix it, keep the phone digits-only, and pick the country when a full +code is pasted.
+(function wireModalFields() {
+  const modal = document.getElementById('modal');
+  if (!modal) return;
+  const select = modal.querySelector<HTMLSelectElement>('#country-code');
+  const phone = modal.querySelector<HTMLInputElement>('#whatsapp');
+  const syncPhoneHint = () => { if (phone && select) phone.placeholder = phoneExample(select.value) || phone.placeholder; };
+  syncPhoneHint();
+
+  modal.querySelectorAll<HTMLInputElement>('#step-1 input:not([type=hidden])').forEach(input => {
+    input.addEventListener('blur', () => { if (input.value.trim()) validateModalField(input.id); });
+    input.addEventListener('input', () => {
+      if (input.classList.contains('field-invalid')) validateModalField(input.id);
+    });
+  });
+
+  phone?.addEventListener('input', () => {
+    let v = toLatinDigits(phone.value);
+    const intl = select ? splitInternational(v) : null;
+    if (intl && select && [...select.options].some(o => o.value === intl.code)) {
+      select.value = intl.code;
+      syncPhoneHint();
+      v = intl.rest;
+    }
+    // Digits plus the spacing people naturally type; letters never make it in.
+    const cleaned = v.replace(/[^\d\s\-()+]/g, '');
+    if (cleaned !== phone.value) phone.value = cleaned;
+  });
+  select?.addEventListener('change', () => {
+    syncPhoneHint();
+    if (phone?.value.trim()) validateModalField('whatsapp');
+  });
+})();
 
 let currentStep = 1;
 function goToStep(n: number) {
@@ -310,6 +383,14 @@ function goToStep(n: number) {
   document.querySelector('#modal .modal-box')?.classList.toggle('modal-box--wide', n === 2);
 }
 
+// Calendly custom-question answers, by position in the 30min event's question list:
+// a1 Company Name, a2 Company Website, a3 Request Details (text), a4 WhatsApp
+// (a "Phone Number" type question). Reorder the questions in Calendly and these shift.
+// The phone goes in as +<code><digits> so Calendly stores a real number, not text.
+function calendlyAnswers(company: string, details: string, phone: string): CalendlyPrefill {
+  return { a1: company, a3: details, a4: phone };
+}
+
 // Saves the contact data from step 1 and shows the calendar in step 2 straight away.
 // The lead write runs in the background (keepalive survives the page closing) so a
 // slow or failed CRM call never makes the visitor wait for the calendar.
@@ -318,11 +399,14 @@ function continueToSchedule() {
 
   const val = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value?.trim() ?? '';
   const countryCode = (document.getElementById('country-code') as HTMLSelectElement)?.value ?? '+971';
+  const phone = checkPhone(countryCode, val('whatsapp'));
+  if (!phone.ok) return; // validateStep already showed why
   const payload = {
     full_name:      val('full-name'),
     company_name:   val('company'),
     work_email:     val('email'),
-    whatsapp:       countryCode + val('whatsapp').replace(/^0+/, '').replace(/\D/g, ''),
+    whatsapp:       phone.e164,
+    main_challenge: (document.getElementById('project-details') as HTMLTextAreaElement | null)?.value?.trim() ?? '',
     source:         'modal',
     page_source:    val('modal-source-field') || 'unknown',
     utm_source:     sessionStorage.getItem('utm_source') ?? '',
@@ -358,14 +442,19 @@ function continueToSchedule() {
       });
     })
     .catch((err) => console.error('Lead was not saved', err));
+  const summary = document.getElementById('modal-summary-text');
+  // Each part isolated (<bdi>) so an Arabic name next to an email and +number
+  // keeps a sane order on the RTL site.
+  summary?.replaceChildren(...[payload.full_name, payload.work_email, payload.whatsapp].flatMap((t, i) => {
+    const b = document.createElement('bdi');
+    b.textContent = t;
+    return i ? [' · ', b] : [b];
+  }));
   goToStep(2);
   initCalendly(document.querySelector<HTMLElement>('#modal .calendly-inline-widget'), {
     name: payload.full_name,
     email: payload.work_email,
-    // a1/a3 follow the order of the 30min event's questions in Calendly
-    // (Company Name, Company Website, Request Details). Reorder those and these shift.
-    a1: payload.company_name,
-    a3: `WhatsApp: ${payload.whatsapp}`,
+    ...calendlyAnswers(payload.company_name, payload.main_challenge, payload.whatsapp),
   });
 }
 
@@ -398,6 +487,7 @@ if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 // because the reveal class is only ever added here, not in markup.
 (function initScrollReveal() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.matchMedia('(max-width: 767px)').matches) return; // phones: show content immediately
   if (!('IntersectionObserver' in window)) return;
 
   const selectors = [
@@ -444,6 +534,7 @@ declare global {
     goToStep: typeof goToStep;
     continueToSchedule: typeof continueToSchedule;
     initCalendly: typeof initCalendly;
+    calendlyAnswers: typeof calendlyAnswers;
     toggleFaq: typeof toggleFaq;
   }
 }
@@ -460,5 +551,6 @@ Object.assign(window, {
   goToStep,
   continueToSchedule,
   initCalendly,
+  calendlyAnswers,
   toggleFaq,
 });

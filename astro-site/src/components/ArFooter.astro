@@ -1,6 +1,14 @@
 ---
 import { COMPANY } from '../config/company';
 import SafeLink from './SafeLink.astro';
+
+interface Props {
+  enPath?: string | null;
+}
+const { enPath } = Astro.props;
+// Same fallback as ArNavbar: exact English twin, else the closest English hub.
+const enSwitchHref = enPath
+  ?? (Astro.url.pathname.startsWith('/ar/blog') ? '/blog' : '/');
 ---
 
 <footer id="site-footer" aria-label="التذييل">
@@ -85,7 +93,7 @@ import SafeLink from './SafeLink.astro';
             <li><a href="/ar/blog"    class="col-link">المدونة</a></li>
             <li><a href="/ar/careers" class="col-link">الوظائف</a></li>
             <li><a href="/ar/contact" class="col-link">تواصل معنا</a></li>
-            <li><a href="/" class="col-link" lang="en">English Version</a></li>
+            <li><a href={enSwitchHref} class="col-link" lang="en">English Version</a></li>
           </ul>
         </div>
 
@@ -144,15 +152,24 @@ import SafeLink from './SafeLink.astro';
   /* Grid layout */
   .footer-grid {
     display: grid;
-    gap: 2.5rem;
-    grid-template-columns: 1fr;
-    margin-bottom: 3.5rem;
+    gap: 2rem 1.25rem;
+    /* Phones: two columns side by side, brand row full width */
+    grid-template-columns: repeat(2, 1fr);
+    margin-bottom: 2rem;
+  }
+  .footer-brand { grid-column: 1 / -1; }
+  @media (max-width: 767px) {
+    .footer-inner { padding-top: 2.75rem !important; }
+    .footer-brand .brand-tagline { max-width: none; margin-bottom: 1rem; }
+    .col-heading { margin-bottom: .75rem; }
+    .col-list { gap: .5rem; }
   }
   @media (min-width: 480px) {
     .footer-grid { grid-template-columns: repeat(2, 1fr); }
   }
   @media (min-width: 768px) {
-    .footer-grid { grid-template-columns: repeat(3, 1fr); }
+    .footer-grid { grid-template-columns: repeat(3, 1fr); margin-bottom: 3.5rem; }
+    .footer-brand { grid-column: auto; }
   }
   @media (min-width: 1024px) {
     .footer-grid { grid-template-columns: 1.6fr repeat(4, 1fr); gap: 2rem; }

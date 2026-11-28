@@ -32,31 +32,25 @@ export interface PopupCopy {
 export interface PopupUi {
   book: string;
   wa: string;
-  later: string;
   close: string;
   status: string;
   closed: string;
-  trust: string;
 }
 
 export const POPUP_UI: Record<PopupLang, PopupUi> = {
   en: {
     book: 'Book a free 30-min call',
     wa: 'Message us on WhatsApp',
-    later: 'Not now',
     close: 'Close',
     status: 'Available now',
     closed: "We're offline right now. WhatsApp messages get a reply from 9am Dubai time, Sunday to Thursday.",
-    trust: '✓ Free consultation · ✓ No sales pressure · ✓ Reply within 24 hours',
   },
   ar: {
     book: 'احجز مكالمة مجانية لمدة 30 دقيقة',
     wa: 'راسلنا على واتساب',
-    later: 'ليس الآن',
     close: 'إغلاق',
     status: 'متاحون الآن',
     closed: 'نحن خارج ساعات العمل الآن. نرد على رسائل واتساب من الساعة 9 صباحًا بتوقيت دبي، من الأحد إلى الخميس.',
-    trust: '✓ استشارة مجانية · ✓ بدون ضغط للبيع · ✓ نرد خلال 24 ساعة',
   },
 };
 

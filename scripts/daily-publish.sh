@@ -3,7 +3,7 @@
 # Idempotent: safe to re-run if a previous run failed partway (won't double-commit, won't advance the queue on failure).
 set -uo pipefail
 
-REPO="/Users/chadihossam/Documents/Claude Code Project/AI Company"
+REPO="/Users/shadi/Documents/Claude Code Project/AI Company"
 QUEUE="$REPO/scripts/daily-publish-queue.txt"
 LOG="$REPO/scripts/daily-publish.log"
 SSH_KEY="$HOME/.ssh/id_ed25519_o2switch"

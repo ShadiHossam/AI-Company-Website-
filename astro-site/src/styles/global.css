@@ -1,9 +1,13 @@
 /* ── Shared stylesheet — Lenoo AI Design System ── */
-@import '@fontsource/ibm-plex-sans-arabic/300.css';
-@import '@fontsource/ibm-plex-sans-arabic/400.css';
-@import '@fontsource/ibm-plex-sans-arabic/500.css';
-@import '@fontsource/ibm-plex-sans-arabic/600.css';
-@import '@fontsource/ibm-plex-sans-arabic/700.css';
+/* Arabic type: Noto Kufi Arabic for headings, Readex Pro for body (AR pages only) */
+@import '@fontsource/noto-kufi-arabic/500.css';
+@import '@fontsource/noto-kufi-arabic/700.css';
+@import '@fontsource/noto-kufi-arabic/800.css';
+@import '@fontsource/readex-pro/300.css';
+@import '@fontsource/readex-pro/400.css';
+@import '@fontsource/readex-pro/500.css';
+@import '@fontsource/readex-pro/600.css';
+@import '@fontsource/readex-pro/700.css';
 
 /* ── Material Symbols (self-hosted subset) ──
    Only the icons the site uses, at one fixed style: ~27KB instead of the ~310KB
@@ -116,18 +120,23 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
-body.rtl { font-family: 'IBM Plex Sans Arabic', sans-serif; direction: rtl; text-align: right; }
+body.rtl {
+  /* Redefine the font tokens so every component using var(--display)/var(--ui) gets Arabic faces */
+  --display: 'Noto Kufi Arabic', 'SF Pro Rounded', ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  --ui: 'Readex Pro', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--ui); direction: rtl; text-align: right;
+}
 body.rtl { background: var(--bg); }
 
 /* ── RTL overrides ── */
 body.rtl h1, body.rtl h2, body.rtl h3, body.rtl h4 {
-  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  font-family: var(--display);
   letter-spacing: 0;
 }
 body.rtl .page-breadcrumb,
 body.rtl .form-label,
 body.rtl .faq-btn {
-  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  font-family: var(--ui);
 }
 
 /* ── Language toggle ── */
@@ -285,14 +294,14 @@ body.rtl .faq-btn {
 }
 
 /* ── Section ── */
-.section    { padding: 5.5rem 0; }
-.section-sm { padding: 3.5rem 0; }
+.section    { padding: 4rem 0; }
+.section-sm { padding: 2.75rem 0; }
 .container  { max-width: 1280px; margin: 0 auto; padding: 0 2rem; }
 
 /* ── Section header (shared heading + intro paragraph above grids) ── */
 .section-header {
   max-width: 700px;
-  margin: 0 auto 3.5rem;
+  margin: 0 auto 2.5rem;
   text-align: center;
 }
 .section-header h2 { margin: 0 0 1rem; }
@@ -601,7 +610,7 @@ div.feature-ledger > div.card > p {
 
 /* ── Page hero (inner pages, AR) — distinct padding/alignment only; dark bg + text colors come from the shared rules above ── */
 .page-hero {
-  padding: 6.5rem 0 4.5rem; text-align: center;
+  padding: 6rem 0 3.5rem; text-align: center;
 }
 
 /* ── Gradient text ──
@@ -621,7 +630,8 @@ div.feature-ledger > div.card > p {
   opacity: 1;
   transform: translateY(0);
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (max-width: 767px) {
+  /* No fade-in on phones: momentum scrolling left blank/faint areas */
   .js-reveal { opacity: 1; transform: none; }
 }
 
@@ -643,7 +653,16 @@ div.feature-ledger > div.card > p {
 
 /* ── Mobile menu ── */
 #mobile-menu { display: none; }
-#mobile-menu.open { display: block; }
+#mobile-menu.open {
+  display: block;
+  /* Menu scrolls on its own instead of the page behind it */
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+html.menu-open, html.menu-open body { overflow: hidden; }
+#mobile-menu .mobile-nav-toggle, #mobile-menu .mobile-nav-link { padding: .35rem 0; }
 
 /* ── Modal ── */
 /* Sits above the cookie banner (z-index 9999 in cookie-consent.js), which otherwise covered the form on phones */
@@ -686,12 +705,58 @@ div.feature-ledger > div.card > p {
 .modal-steps .step-line { max-width: 3rem; }
 .modal-body { padding: 1.5rem; }
 .modal-body--calendar { padding: .5rem 0 0; }
-.modal-back {
-  border: 0; background: none;
-  margin: 0 1.5rem .25rem; padding: .25rem 0; cursor: pointer;
-  font-size: .8125rem; font-weight: 600; color: #006875;
+/* Step 2: "Booking as …  Edit" bar, so people see their details were kept. */
+.modal-summary {
+  display: flex; align-items: center; gap: .625rem;
+  margin: .5rem 1.5rem .25rem; padding: .5rem .5rem .5rem .75rem;
+  background: #f0f7f8; border: 1px solid #d3e6e9; border-radius: 10px;
+  font-size: .8125rem; color: #42474e;
 }
-.modal-back:hover { text-decoration: underline; }
+.modal-summary-icon {
+  width: 1.5rem; height: 1.5rem; flex-shrink: 0; border-radius: 9999px;
+  display: flex; align-items: center; justify-content: center;
+  background: #006875; color: #fff;
+}
+.modal-summary-icon svg { width: .8rem; height: .8rem; }
+.modal-summary-body { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modal-summary-label { color: #72787e; }
+#modal-summary-text { font-weight: 600; color: #111c2d; unicode-bidi: isolate; }
+.modal-summary-edit {
+  flex-shrink: 0; cursor: pointer;
+  border: 1px solid #c2d9dd; background: #fff; border-radius: 8px;
+  padding: .3rem .75rem; font-size: .8125rem; font-weight: 600; color: #006875;
+  transition: background .2s, border-color .2s;
+}
+.modal-summary-edit:hover { background: #e6f2f4; border-color: #006875; }
+@media (max-width: 480px) { .modal-summary-label { display: none; } }
+.modal-field-wide { grid-column: 1 / -1; }
+.form-optional { font-weight: 400; color: #72787e; }
+.form-textarea { resize: vertical; min-height: 3.25rem; }
+
+/* Modal step indicator: finished step shows a check, current step is solid teal,
+   upcoming step is an outline. Labels follow the dot's state. */
+.modal-steps .step-dot.active { background: #006875; color: #fff; box-shadow: 0 0 0 4px rgba(0,104,117,.14); }
+.modal-steps .step-dot.inactive { background: #fff; color: #72787e; box-shadow: inset 0 0 0 1.5px #c2c7ce; }
+.modal-steps .step-dot.done {
+  background: #e3f1f3 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23006875" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>') center / 12px no-repeat;
+  color: transparent;
+}
+.modal-steps .step-dot + span { color: #111c2d; }
+.modal-steps .step-dot.inactive + span { color: #72787e; font-weight: 500; }
+.modal-steps .step-dot.done + span { color: #42474e; font-weight: 500; }
+.modal-steps .step-line { height: 2px; border-radius: 2px; flex: 0 0 2rem; margin: 0 .25rem; background: #dfe3e8; }
+.modal-steps .step-line.done { background: #9cc7cd; }
+
+/* Inline field errors and hints, shared by the booking modal and /contact. */
+.form-input.field-invalid, .form-textarea.field-invalid, .form-select.field-invalid {
+  border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.10);
+}
+.field-error-msg { color: #b91c1c; font-size: .75rem; margin-top: .3rem; line-height: 1.35; }
+.field-hint-msg { color: #42474e; font-size: .75rem; margin-top: .3rem; }
+.field-hint-fix {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  color: #006875; font-weight: 600; text-decoration: underline; font-size: inherit;
+}
 .modal-calendly { min-width: 280px; height: min(700px, calc(94vh - 140px)); }
 @media (max-width: 640px) {
   /* Phones: full-screen sheet, so the calendar isn't a scroll box inside a scroll box */
@@ -807,13 +872,13 @@ h1 { font-size: clamp(2.25rem, 4.9vw, 3.75rem); line-height: 1.06; letter-spacin
 h2 { font-size: clamp(1.75rem, 3.7vw, 2.625rem); line-height: 1.12; letter-spacing: -0.02em; }
 h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.3; letter-spacing: -0.01em; }
 h4 { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -0.01em; }
-body.rtl h1, body.rtl h2 { text-wrap: initial; line-height: 1.3; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; }
+body.rtl h1, body.rtl h2 { text-wrap: initial; line-height: 1.55; font-family: var(--display); font-weight: 700; }
 
 /* ── CTA band (dark) ── */
 .cta-band {
   background: var(--grad-hero);
   border-radius: var(--radius-lg);
-  padding: 5rem 3rem;
+  padding: 3.75rem 3rem;
   text-align: center;
   position: relative; overflow: hidden;
   box-shadow: 0 4px 10px rgba(0,37,59,0.08), 0 24px 48px -12px rgba(0,37,59,0.22);
@@ -834,6 +899,10 @@ body.rtl h1, body.rtl h2 { text-wrap: initial; line-height: 1.3; font-family: 'I
   background: transparent; color: #fff; border-color: rgba(255,255,255,0.5);
 }
 .cta-band .btn-outline:hover { border-color: #fff; background: rgba(255,255,255,0.08); }
+/* Full-bleed bands (not inside a .container) run edge to edge, so rounded
+   corners left white wedges showing. Only boxed bands keep the radius. */
+main > .cta-band, main > section > .cta-band { border-radius: 0; }
+.cta-band .cta-trust-badge { color: #cfeaf2; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); }
 
 /* ── De-templatize: kill the oversized "1 2 3" gradient step numerals used by
    every generic agency site's process section. Keep the number, drop the theatrics. ── */
@@ -855,15 +924,15 @@ body.rtl h1, body.rtl h2 { text-wrap: initial; line-height: 1.3; font-family: 'I
   .container { padding: 0 1.5rem; }
 }
 @media (max-width: 768px) {
-  .section    { padding: 5rem 0; }
-  .section-sm { padding: 3.5rem 0; }
+  .section    { padding: 3.5rem 0; }
+  .section-sm { padding: 2.5rem 0; }
   .container  { padding: 0 1.25rem; }
   .card       { padding: 1.75rem; }
-  .cta-band   { padding: 3.5rem 1.5rem; }
+  .cta-band   { padding: 3rem 1.5rem; }
 }
 @media (max-width: 480px) {
-  .section    { padding: 4rem 0; }
-  .section-sm { padding: 2.5rem 0; }
+  .section    { padding: 3rem 0; }
+  .section-sm { padding: 2rem 0; }
   .card       { padding: 1.25rem; }
 }
 
@@ -1065,7 +1134,8 @@ body.rtl h1, body.rtl h2 { text-wrap: initial; line-height: 1.3; font-family: 'I
 }
 
 /* Ensure navbar container is flex */
-#navbar .container { display: flex; align-items: center; justify-content: space-between; }
+/* Top bar only: the mobile menu's inner .container is a column and must not be centered */
+#navbar > .container { display: flex; align-items: center; justify-content: space-between; }
 
 /* ── Industry page inline grid responsiveness ── */
 @media (max-width: 900px) {
@@ -1096,4 +1166,79 @@ body.rtl h1, body.rtl h2 { text-wrap: initial; line-height: 1.3; font-family: 'I
   padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0);
   white-space: nowrap; border: 0;
+}
+
+/* ── Pain cards ──
+   Icon-free cards for problem / "who is this for" lists: a large outlined
+   number, a short headline, then body copy. Replaces the old tinted-circle
+   emoji-style icons. Logical properties keep RTL (/ar/) mirrored. */
+.pain-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.pain-cards.pain-cards-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 1040px;
+  margin-inline: auto;
+}
+.pain-card {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2.5rem 2.25rem 2.25rem;
+  text-align: start;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow .3s var(--ease), transform .3s var(--ease), border-color .3s;
+}
+.pain-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline-start: 2.25rem;
+  width: 48px;
+  height: 4px;
+  background: linear-gradient(90deg, #006875, #00e3fd);
+  border-radius: 0 0 4px 4px;
+  transition: width .45s var(--ease);
+}
+[dir="rtl"] .pain-card::before { background: linear-gradient(270deg, #006875, #00e3fd); }
+.pain-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: rgba(0,227,253,0.35);
+}
+.pain-card:hover::before { width: calc(100% - 4.5rem); }
+.pain-num {
+  display: block;
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(0,104,117,0.55);
+  margin-bottom: 1.75rem;
+  transition: color .35s var(--ease), -webkit-text-stroke-color .35s;
+}
+.pain-card:hover .pain-num { color: #006875; -webkit-text-stroke-color: #006875; }
+.pain-card h3 {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #00253b;
+  margin: 0 0 0.75rem;
+}
+.pain-card p {
+  color: #42474e;
+  font-size: 0.96875rem;
+  line-height: 1.7;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .pain-cards, .pain-cards.pain-cards-2 { grid-template-columns: 1fr; }
+  .pain-card { padding: 2rem 1.75rem 1.75rem; }
+  .pain-card::before { inset-inline-start: 1.75rem; }
+  .pain-num { font-size: 2.75rem; margin-bottom: 1.25rem; }
 }

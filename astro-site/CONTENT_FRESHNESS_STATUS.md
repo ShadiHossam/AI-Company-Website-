@@ -9,7 +9,7 @@ Tracks the daily SEO/content-freshness pass (2 pages/day, automated via cron job
 **Freshness pass = for each page:**
 1. Check word count (>=1500 words for service/industry pages is the known bar, see commit `c697487`).
 2. Tighten/expand copy for on-page SEO: headings, keyword coverage for the page's topic, meta description quality.
-3. Apply `/Users/chadihossam/Documents/Claude Code Project/AI Company/CLAUDE.md` content rules: no em dashes unless grammatically required, no AI-sounding words/phrases (leverage, seamless, robust, cutting-edge, delve, etc.), no filler openers.
+3. Apply `/Users/shadi/Documents/Claude Code Project/AI Company/CLAUDE.md` content rules: no em dashes unless grammatically required, no AI-sounding words/phrases (leverage, seamless, robust, cutting-edge, delve, etc.), no filler openers.
 4. Mark the row `done` with today's date and a one-line note on what changed.
 
 ---
