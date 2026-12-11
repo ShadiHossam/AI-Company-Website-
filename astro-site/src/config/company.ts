@@ -6,7 +6,7 @@ export const COMPANY = {
   whatsapp: "971501951590",
   email: "info@lenooai.com",
   address: "Dubai, UAE",
-  hours: "Sun–Thu · 9:00 am–6:00 pm GST",
+  hours: "Mon–Sat · 9:00 am–6:00 pm GST",
   linkedinSlug: "lenoo-ai-dubai",
   // Fallback used when integration.calendly_url isn't set in admin settings (Settings →
   // Integrations → Scheduling & CRM) — that field overrides this at render time.

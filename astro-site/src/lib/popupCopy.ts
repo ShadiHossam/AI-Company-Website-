@@ -7,7 +7,7 @@
 // their filter group (lib/blogCategories.ts). Headlines name the visitor's
 // situation; the sub-line says what we do about it and how small the next step
 // is. Every promise here is one the site already makes elsewhere (free
-// 30-minute consultation, no sales pressure, reply within 24 hours Sunday to
+// 30-minute consultation, no sales pressure, reply within 24 hours Monday to
 // Thursday, Arabic and English). Don't add new promises without the owner.
 // House style (see CLAUDE.md): no em dashes, none of the listed AI words.
 //
@@ -43,14 +43,14 @@ export const POPUP_UI: Record<PopupLang, PopupUi> = {
     wa: 'Message us on WhatsApp',
     close: 'Close',
     status: 'Available now',
-    closed: "We're offline right now. WhatsApp messages get a reply from 9am Dubai time, Sunday to Thursday.",
+    closed: "We're offline right now. WhatsApp messages get a reply from 9am Dubai time, Monday to Saturday.",
   },
   ar: {
     book: 'احجز مكالمة مجانية لمدة 30 دقيقة',
     wa: 'راسلنا على واتساب',
     close: 'إغلاق',
     status: 'متاحون الآن',
-    closed: 'نحن خارج ساعات العمل الآن. نرد على رسائل واتساب من الساعة 9 صباحًا بتوقيت دبي، من الأحد إلى الخميس.',
+    closed: 'نحن خارج ساعات العمل الآن. نرد على رسائل واتساب من الساعة 9 صباحًا بتوقيت دبي، من الاثنين إلى السبت.',
   },
 };
 
@@ -150,7 +150,7 @@ const COPY: Record<PopupLang, Record<string, Entry>> = {
     },
     blog: {
       headline: 'Reading up because you have an AI project in mind?',
-      sub: 'Send us your question on WhatsApp or book a free 30-minute call. We reply within 24 hours, Sunday to Thursday.',
+      sub: 'Send us your question on WhatsApp or book a free 30-minute call. We reply within 24 hours, Monday to Saturday.',
       waMessage: 'Hi Lenoo AI, I have a question after reading your blog.',
       primary: 'wa',
     },
@@ -260,7 +260,7 @@ const COPY: Record<PopupLang, Record<string, Entry>> = {
     },
     blog: {
       headline: 'تقرأ لأن لديك مشروع ذكاء اصطناعي في ذهنك؟',
-      sub: 'أرسل سؤالك على واتساب أو احجز مكالمة مجانية مدتها 30 دقيقة. نرد خلال 24 ساعة، من الأحد إلى الخميس.',
+      sub: 'أرسل سؤالك على واتساب أو احجز مكالمة مجانية مدتها 30 دقيقة. نرد خلال 24 ساعة، من الاثنين إلى السبت.',
       waMessage: 'مرحباً Lenoo AI، لدي سؤال بعد قراءة مدونتكم',
       primary: 'wa',
     },
