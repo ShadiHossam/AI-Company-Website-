@@ -2,6 +2,7 @@ export const COMPANY = {
   name: "Lenoo AI",
   domain: "lenooai.com",
   phone: "+971 50 195 1590",
+  phoneTel: "+971501951590",
   whatsapp: "971501951590",
   email: "info@lenooai.com",
   address: "Dubai, UAE",
