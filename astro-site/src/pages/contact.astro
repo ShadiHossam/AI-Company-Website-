@@ -504,10 +504,10 @@ const contactLdJson = [
     }
     if (saved) {
       (window as unknown as { trackLead?: (n: string, p?: Record<string, string>) => void }).trackLead?.('lead_form_submit', { form: 'contact_page' });
+      // First-party tracker (src/tracking/ln-track.js) records the lead with the
+      // visit. Only after a successful save, like lead_form_submit.
+      document.dispatchEvent(new CustomEvent('ln:lead', { detail: { form: 'contact_page', data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp, service: payload.industry } } }));
     }
-    // First-party tracker (src/tracking/ln-track.js) records the lead with the visit.
-    // Sent even when the CRM write failed: it is then the only copy of the details.
-    document.dispatchEvent(new CustomEvent('ln:lead', { detail: { form: 'contact_page', data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp, service: payload.industry } } }));
     btn.disabled = false;
     contactStep(3);
     // Boot the calendar with what they already typed, so Calendly's form is filled in.

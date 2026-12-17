@@ -1021,11 +1021,6 @@ summary.tk-head:hover .tk-toggle { background: #004f58; }
         utm_medium: params.get('utm_medium') ?? undefined,
         utm_campaign: params.get('utm_campaign') ?? undefined,
       };
-      // First-party tracker records the lead with the visit, even if the CRM write fails.
-      document.dispatchEvent(new CustomEvent('ln:lead', { detail: {
-        form: payload.source,
-        data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp },
-      } }));
 
       try {
         const res = await fetch('/api/submit-lead', {
@@ -1034,6 +1029,11 @@ summary.tk-head:hover .tk-toggle { background: #004f58; }
           body: JSON.stringify(payload),
         });
         if (!res.ok) throw new Error(String(res.status));
+        // First-party tracker records the lead with the visit, only after a successful save.
+        document.dispatchEvent(new CustomEvent('ln:lead', { detail: {
+          form: payload.source,
+          data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp },
+        } }));
         const w = window as unknown as { gtag?: (...a: unknown[]) => void; fbq?: (...a: unknown[]) => void };
         w.gtag?.('event', 'lead_form_submit', { page_path: location.pathname, form: payload.source });
         w.fbq?.('track', 'Lead', { content_name: payload.source });
