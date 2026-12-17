@@ -230,7 +230,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/ar/pricing/ai-automation-cost": {
     "title": "تكلفة الأتمتة بالذكاء الاصطناعي في الإمارات",
-    "description": "كم تكلّف الأتمتة بالذكاء الاصطناعي فعلاً في الإمارات: نطاقات حقيقية بالدرهم لروبوتات المحادثة، أتمتة واتساب، وكلاء الذكاء الاصطناعي، الأنظمة متعددة الوكلاء، والوكلاء الصوتيين."
+    "description": "تكلفة الأتمتة بالذكاء الاصطناعي في الإمارات تعتمد على النطاق والربط والبيانات. اعرف ما يشمله عرض السعر وما يُدفع منفصلاً، واطلب عرضاً مفصّلاً لمشروعك."
   },
   "/ar/privacy": {
     "title": null,
@@ -278,7 +278,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/ar/services/ai-agents/dubai": {
     "title": "تطوير وكلاء الذكاء الاصطناعي في دبي",
-    "description": "تطوير وكلاء الذكاء الاصطناعي لشركات دبي: وكلاء مستقلون يفكرون ويتصرفون، مبنيون ومدعومون من فريق مقيم في الخليج التجاري."
+    "description": "تطوير وكلاء الذكاء الاصطناعي لشركات دبي: وكلاء مستقلون يفكرون ويتصرفون، مبنيون ومدعومون من فريق مقيم في دبي."
   },
   "/ar/services/ai-agents/for-real-estate": {
     "title": "وكلاء الذكاء الاصطناعي للعقارات",
@@ -429,8 +429,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "لا تحتاجون لاستبدال برامجكم، بل لجعلها أذكى. كوكالة ذكاء اصطناعي في دبي، نضيف طبقة ذكاء اصطناعي إلى نظام CRM وERP وأدواتكم الحالية للشركات في الإمارات."
   },
   "/ar/services/ai-maintenance": {
-    "title": "عقد صيانة الذكاء الاصطناعي في الإمارات وتكلفته",
-    "description": "ما يشمله عقد صيانة ذكاء اصطناعي حقيقي: المراقبة، إصلاح الأخطاء، ضبط الأوامر، تحديثات النماذج، وتقارير شهرية. مستويات وأسعار صادقة للشركات الإماراتية."
+    "title": "عقد صيانة الذكاء الاصطناعي في الإمارات: ماذا يشمل",
+    "description": "ما يشمله عقد صيانة ذكاء اصطناعي حقيقي: المراقبة، إصلاح الأخطاء، ضبط الأوامر، تحديثات النماذج، وتقارير شهرية. مستويات دعم واضحة للشركات الإماراتية."
   },
   "/ar/services/ai-model-finetuning": {
     "title": "الضبط الدقيق لنماذج الذكاء الاصطناعي للشركات في الإمارات",
@@ -725,8 +725,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "Lenoo AI builds AI systems for UAE travel agencies: itinerary quoting assistants, WhatsApp booking bots, document reminders, and visa requirement checkers."
   },
   "/pricing/ai-automation-cost": {
-    "title": "AI Automation Cost UAE: Honest Pricing by Project Type",
-    "description": "What AI automation actually costs in the UAE: real dirham ranges for chatbots, WhatsApp automation, AI agents, multi-agent systems, voice agents."
+    "title": "AI Automation Cost and Pricing in the UAE",
+    "description": "AI automation cost depends on scope, integrations and data. See what a UAE quote covers, which fees are billed separately, and how to compare offers."
   },
   "/privacy": {
     "title": "Privacy Policy",
@@ -774,7 +774,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/services/ai-agents/dubai": {
     "title": "AI Agent Development in Dubai",
-    "description": "AI agent development for Dubai businesses: autonomous agents that reason and act, built and supported by a Business Bay-based team."
+    "description": "AI agent development for Dubai businesses: autonomous agents that reason and act, built and supported by a Dubai-based team."
   },
   "/services/ai-agents/for-real-estate": {
     "title": "AI Agents for Real Estate",
@@ -829,8 +829,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "AI agents vs. agentic AI, explained honestly: what each term actually means, where they overlap, and how to tell which one your project needs."
   },
   "/services/ai-automation": {
-    "title": "AI Automation Services for UAE Businesses",
-    "description": "Stop doing it manually. As a Dubai AI agency, we build AI automation for UAE businesses that eliminates repetitive work across sales, operations, and admin."
+    "title": "AI Automation Agency UAE | Services & Solutions",
+    "description": "AI automation agency UAE: Lenoo AI builds AI workflow automation for invoices, email and leads, with 90-day monitoring and a refund guarantee."
   },
   "/services/ai-automation/abu-dhabi": {
     "title": "AI Automation in Abu Dhabi",
@@ -849,8 +849,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "How UAE businesses use AI automation to cut manual work across sales, operations and support, with workflow examples, costs and where to start first."
   },
   "/services/ai-automation/dubai": {
-    "title": "AI Automation Agency in Dubai",
-    "description": "AI automation implementation for Dubai businesses: workflow design, tool integration, and ongoing support from a Dubai-based team."
+    "title": "AI Automation Agency Dubai | On-Site Design",
+    "description": "AI automation agency Dubai companies can meet on-site. Lenoo AI designs and builds workflows for free zone and mainland teams, with 90-day monitoring."
   },
   "/services/ai-automation/finance": {
     "title": "AI for Finance and Accounts Teams in the UAE",
@@ -925,7 +925,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "You don't need to replace your software, just make it smarter. As a Dubai AI agency, we add an AI layer to your CRM, ERP, and existing tools for UAE businesses."
   },
   "/services/ai-maintenance": {
-    "title": "AI Maintenance Retainers in the UAE: What They Cost",
+    "title": "AI Maintenance Retainers in the UAE: What They Cover",
     "description": "What a real AI maintenance retainer includes: monitoring, bug fixes, prompt tuning, model updates, and monthly reporting."
   },
   "/services/ai-model-finetuning": {
@@ -949,8 +949,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "Most \"Arabic-enabled\" AI only handles formal Modern Standard Arabic. We build and test chatbots and voice agents for real Khaleeji Arabic, Arabizi."
   },
   "/services/arabic-ai/chatbots": {
-    "title": "Arabic AI Chatbot Development in the UAE",
-    "description": "Arabic chatbot development for UAE businesses: Gulf dialect, Arabizi and Arabic-English switching mid-chat, tested on real customer messages before launch."
+    "title": "Arabic Chatbot for UAE Businesses",
+    "description": "Arabic chatbot built for Gulf Arabic, Arabizi and mixed English. Lenoo AI tests every bot with native speakers before launch, on your website or WhatsApp."
   },
   "/services/arabic-ai/voice-agents": {
     "title": "Bilingual Voice Agents: Arabic-English Callers Mid-Sentence",
@@ -961,8 +961,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "We're a Dubai AI agency building production-ready AI agents for UAE businesses, with memory, tool use, and multi-step reasoning built in."
   },
   "/services/custom-ai-development": {
-    "title": "Custom AI Development in the UAE",
-    "description": "As a Dubai AI agency, we build custom AI systems for UAE businesses around your workflows: chatbots, automation, dashboards, agents."
+    "title": "AI Development Company UAE | Custom AI",
+    "description": "AI development company UAE: Lenoo AI builds custom AI that connects to your CRM, ERP and data, with clear scope, ownership and 90-day support."
   },
   "/services/custom-gpt-development": {
     "title": "Custom AI Assistant Development for UAE Businesses",
@@ -1001,8 +1001,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "Where the term vibe coding came from, the real debate around it, and an honest side-by-side comparison with traditional coding."
   },
   "/services/whatsapp-ai-automation": {
-    "title": "WhatsApp AI Automation for UAE Businesses",
-    "description": "WhatsApp AI automation for UAE businesses: lead capture, order and booking flows, support and broadcasts, built on the official WhatsApp Business API."
+    "title": "WhatsApp Automation UAE | AI Chatbot & CRM",
+    "description": "WhatsApp automation UAE: Lenoo AI builds AI replies, bookings and WhatsApp CRM sync on the official API, with opt-in and human handoff built in."
   },
   "/services/whatsapp-ai-automation/business-api": {
     "title": "WhatsApp Business API in the UAE: Setup, Costs, Approval",
