@@ -131,10 +131,11 @@ function pageHref(n: number, category = activeCategory?.slug, q = query): string
 const prevPath = page > 1 ? pageHref(page - 1) : undefined;
 const nextPath = page < totalPages ? pageHref(page + 1) : undefined;
 
-// Each page in the series is its own canonical. Search result views are not
-// indexed: they are an unbounded set of URLs with no content of their own.
-// A category view is a real listing and keeps its own canonical.
-const canonicalPath = query ? pageHref(1, activeCategory?.slug, '') : pageHref(page);
+// Filter and page URLs (?category=, ?page=, ?q=) all point their canonical at
+// the main /blog listing. Page 2+ and search views are "noindex, follow": not
+// indexed themselves, but crawlers still follow them through to the articles.
+const canonicalPath = '/blog';
+const noindexView = page > 1 || query !== '';
 
 // Category titles were "<name> Articles for UAE Businesses | Lenoo AI Blog",
 // which ran past ~560px and got cut off in results. Page 2+ of a series gets
@@ -177,7 +178,8 @@ const blogLdJson = [
   ldJson={blogLdJson}
   prevPath={prevPath}
   nextPath={nextPath}
-  noindex={query !== ''}
+  noindex={noindexView}
+  follow
 >
 
 <PageHero image={{ src: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=1400&q=80&auto=format&fit=crop", alt: "Writing and researching an AI strategy article at a laptop", position: "center 35%" }}>

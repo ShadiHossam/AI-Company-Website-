@@ -27,6 +27,8 @@ interface Props {
   ogType?: string;
   ldJson?: object | object[];
   noindex?: boolean;
+  /** With noindex: emit "noindex, follow" so crawlers still follow the links (blog pagination). Staging always stays nofollow. */
+  follow?: boolean;
   /**
    * A hero image URL to preload. Set it on pages whose LCP element is an image
    * so the fetch starts with the document rather than after the parser reaches
@@ -54,6 +56,7 @@ const {
   ogType = 'website',
   ldJson,
   noindex = false,
+  follow = false,
   preloadImage,
   preloadImageSrcset,
   prevPath,
@@ -68,6 +71,7 @@ const enURL = enPath ? `https://${COMPANY.domain}${enPath}` : null;
 const ogImageURL = ogImage.startsWith('http') ? ogImage : `https://${COMPANY.domain}${ogImage}`;
 const isStaging = import.meta.env.IS_STAGING === 'true';
 const effectiveNoindex = noindex || isStaging;
+const noindexContent = follow && !isStaging ? 'noindex, follow' : 'noindex, nofollow';
 ---
 
 <!doctype html>
@@ -82,7 +86,7 @@ const effectiveNoindex = noindex || isStaging;
   <link rel="manifest" href="/site.webmanifest" />
   <title>{title}</title>
   <meta name="description" content={description} />
-  {effectiveNoindex ? <meta name="robots" content="noindex, nofollow" /> : <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />}
+  {effectiveNoindex ? <meta name="robots" content={noindexContent} /> : <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />}
   <meta name="author" content="Lenoo AI" />
   <link rel="canonical" href={canonicalURL} />
   <meta property="og:site_name" content="Lenoo AI" />
