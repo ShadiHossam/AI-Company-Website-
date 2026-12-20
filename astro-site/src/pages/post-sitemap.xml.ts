@@ -15,6 +15,10 @@ export const GET: APIRoute = async () => {
   // so they are listed here, from the same rows, instead of the page sitemap.
   const enSections = new Set<PostSection>();
   const arSections = new Set<PostSection>();
+  // Newest lastmod of the live posts in each hub, used as the hub's own lastmod.
+  const enHubLastmod = new Map<PostSection, string>();
+  const arHubLastmod = new Map<PostSection, string>();
+  const bump = (m: Map<PostSection, string>, k: PostSection, v: string) => { if (!m.has(k) || v > m.get(k)!) m.set(k, v); };
 
   // A failed read used to fall through to the content collection only and cache
   // that shrunken sitemap for an hour, telling Google most posts had vanished.
@@ -52,6 +56,11 @@ export const GET: APIRoute = async () => {
         const ar = `${BASE}${postPath(post.slug, 'ar')}`;
         const lastmod = (lastModified(post.updated_at, post.pub_date) ?? new Date()).toISOString()
           .replace(/(\.\d+)?Z$/, '+00:00');
+        if (section) {
+          if (isArabicOnlyPost(post)) bump(arHubLastmod, section, lastmod);
+          else bump(enHubLastmod, section, lastmod);
+          if (post.ar_title) bump(arHubLastmod, section, lastmod);
+        }
 
         // An Arabic-only post has no English version, so /ar/blog/<slug> is its
         // single canonical URL. Emitting /blog/<slug> as well listed the same
@@ -112,10 +121,12 @@ export const GET: APIRoute = async () => {
     <xhtml:link rel="alternate" hreflang="x-default" href="${en}"/>`
       : '';
     if (enSections.has(section)) urlBlocks.push(`  <url>
-    <loc>${en}</loc>${alternates}
+    <loc>${en}</loc>${enHubLastmod.has(section) ? `
+    <lastmod>${enHubLastmod.get(section)}</lastmod>` : ''}${alternates}
   </url>`);
     if (arSections.has(section)) urlBlocks.push(`  <url>
-    <loc>${ar}</loc>${alternates}
+    <loc>${ar}</loc>${arHubLastmod.has(section) ? `
+    <lastmod>${arHubLastmod.get(section)}</lastmod>` : ''}${alternates}
   </url>`);
   }
 
