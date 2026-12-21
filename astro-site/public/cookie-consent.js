@@ -1,5 +1,11 @@
 (function() {
   var consent = localStorage.getItem('cookie_consent');
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 640px)') : null;
+  if (narrow) {
+    var onNarrow = function() { fitCard(document.getElementById('cookie-consent')); };
+    if (narrow.addEventListener) narrow.addEventListener('change', onNarrow);
+    else if (narrow.addListener) narrow.addListener(onNarrow);
+  }
 
   window.hasCookieConsent = function() { return localStorage.getItem('cookie_consent') === 'accepted' || localStorage.getItem('cookie_consent') === 'customized'; };
   window.getCookiePrefs = function() {
@@ -56,7 +62,30 @@
       '</div>';
 
     document.body.appendChild(card);
+    fitCard(card);
     bindButtons();
+  }
+
+  /* On phones the card used to span the screen and cover the WhatsApp and
+     booking floats (WhatsAppButton.astro: 50px wide, 16px from the right, on
+     both EN and AR) before the visitor had chosen. Keep it left of them. */
+  function fitCard(card) {
+    if (!card) return;
+    if (narrow && narrow.matches) {
+      card.style.left = '12px';
+      card.style.right = '78px';
+      card.style.bottom = '16px';
+      card.style.width = 'auto';
+      card.style.maxWidth = 'none';
+      card.style.padding = '18px 16px 16px';
+    } else {
+      card.style.left = '24px';
+      card.style.right = 'auto';
+      card.style.bottom = '24px';
+      card.style.width = '340px';
+      card.style.maxWidth = 'calc(100vw - 48px)';
+      card.style.padding = '22px 22px 20px';
+    }
   }
 
   function getCard() { return document.getElementById('cookie-consent'); }

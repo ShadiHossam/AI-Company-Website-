@@ -368,7 +368,7 @@
     D.addEventListener('ln:popup', function (e) {
       try {
         var d = e.detail || {};
-        addEv({ e: 'popup', l: clip(d.action, 20), s: clip(d.section, 60) });
+        addEv({ e: 'popup', l: clip(d.reason ? d.action + ':' + d.reason : d.action, 30), s: clip(d.section, 60) });
       } catch (er) {}
     });
 

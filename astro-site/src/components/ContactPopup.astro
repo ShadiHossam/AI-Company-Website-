@@ -1,11 +1,10 @@
 ---
 // Booking / WhatsApp prompt, centered on screen. Ported from New Golden
-// Office's ContactPopup. It opens after 15 seconds of *visible* time on the
-// page or once the visitor scrolls to 80% of it, whichever comes first. It
-// shows at most once per visitor every 7 days, whether they closed it or just
-// navigated away with it open (shared across tabs via localStorage). A
-// visitor who opens WhatsApp or the booking form, clicks email or phone, or
-// sends a form doesn't see it again for 7 days either.
+// Office's ContactPopup. It opens once, after 15 seconds of *visible* time on
+// the page, and never again for that visitor (remembered across pages and
+// tabs via localStorage, with a cookie fallback). A visitor who opens
+// WhatsApp or the booking form, clicks email or phone, or sends a form
+// before it shows doesn't get it at all.
 // Copy comes from lib/popupCopy.ts, in the page's language (en / ar).
 //
 // Tracking: "Book" is a button carrying data-source="popup" that opens the
@@ -21,12 +20,9 @@ interface Props {
   copy: PopupCopy;
   lang: PopupLang;
   delaySeconds?: number;
-  scrollPercent?: number;
-  /** After a show: days until it may show again. */
-  repeatDays?: number;
 }
 
-const { copy, lang, delaySeconds = 15, scrollPercent = 80, repeatDays = 7 } = Astro.props;
+const { copy, lang, delaySeconds = 15 } = Astro.props;
 const ui = POPUP_UI[lang];
 const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy.waMessage)}`;
 ---
@@ -39,8 +35,6 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   data-section={copy.section}
   data-primary={copy.primary}
   data-delay={delaySeconds}
-  data-scroll={scrollPercent}
-  data-repeat-days={repeatDays}
   hidden
 >
   <div class="ln-popup-backdrop" data-dismiss="backdrop"></div>
@@ -56,6 +50,7 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
     </button>
 
+    <div class="ln-popup-main">
     <p class="ln-popup-status" data-open-only><span class="ln-popup-dot" aria-hidden="true"></span> {ui.status}</p>
     <p class="ln-popup-title" id="lnPopupTitle">{copy.headline}</p>
     <p class="ln-popup-sub" id="lnPopupSub">{copy.sub}</p>
@@ -71,6 +66,17 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       </a>
     </div>
     <p class="ln-popup-hours" data-closed-only>{ui.closed}</p>
+    </div>
+
+    <div class="ln-popup-ask" hidden>
+      <p class="ln-popup-title ln-popup-ask-title">{ui.ask}</p>
+      <div class="ln-popup-reasons">
+        {ui.reasons.map(([value, label]) => (
+          <button type="button" class="ln-popup-reason" data-reason={value}>{label}</button>
+        ))}
+      </div>
+      <button type="button" class="ln-popup-skip" data-dismiss="skip">{ui.skip}</button>
+    </div>
   </div>
 </div>
 
@@ -205,6 +211,42 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   .ln-popup[data-primary='wa'] .ln-popup-wa:hover { background: #0f7a41; }
   .ln-popup[data-primary='wa'] .ln-popup-actions { flex-direction: column-reverse; }
 
+  /* Exit question, shown in place of the main panel when the visitor closes it. */
+  .ln-popup.is-asking .ln-popup-main { display: none; }
+  .ln-popup-ask[hidden] { display: none; }
+  .ln-popup-ask-title { margin-bottom: 16px; }
+  .ln-popup-reasons { display: flex; flex-direction: column; gap: 8px; }
+  .ln-popup-reason {
+    min-height: 46px;
+    padding: 10px 16px;
+    border: 1.5px solid var(--border, #d9e2ea);
+    border-radius: 12px;
+    background: #fff;
+    font: inherit;
+    font-family: var(--ui);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+    text-align: start;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .ln-popup-reason:hover { border-color: var(--teal); background: rgba(0, 138, 154, 0.05); }
+  .ln-popup-skip {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-family: var(--ui);
+    font-size: 0.88rem;
+    color: var(--muted);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .ln-popup-reason:focus-visible,
+  .ln-popup-skip:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
   .ln-popup-hours {
     margin: 10px 0 0;
     font-size: 0.8rem;
@@ -237,16 +279,12 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     const card = root.querySelector('.ln-popup-card') as HTMLElement;
 
     const delayMs = Math.max(3, Number(root.dataset.delay) || 15) * 1000;
-    const scrollTarget = Math.min(100, Math.max(10, Number(root.dataset.scroll) || 80));
-    const DAY = 24 * 60 * 60 * 1000;
-    const repeatMs = Math.max(1, Number(root.dataset.repeatDays) || 7) * DAY;
-    const CONVERTED_PAUSE = 7 * DAY;
     const section = root.dataset.section || 'default';
 
     // Cross-page state, one small JSON blob:
     //   vt     visible ms spent on the site, summed across pages
-    //   shown  true once the popup has shown at least once
-    //   last   timestamp it last showed (blocks re-showing for repeatMs)
+    //   shown  true once the popup has shown; it never shows again after
+    //   last   timestamp it showed
     //   conv   timestamp of the last contact click or form submit
     // (sv / pg are leftovers from the old repeat rules, kept for old blobs.)
     // localStorage first; if that's blocked, a cookie; last resort memory.
@@ -269,12 +307,8 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       } catch { /* blocked */ }
     }
 
-    // Visitors who saw it under the old rules (no `last` stamp) count as
-    // having just seen it, so the change doesn't hand them a fresh popup.
-    const st = load();
-    if (st.shown && !st.last) { st.last = Date.now(); save(st); }
-
-    const paused = () => Date.now() - (load().conv || 0) < CONVERTED_PAUSE;
+    // Anyone who already reached out never needs the prompt.
+    const paused = () => !!load().conv;
 
     function emit(action: string, extra: Record<string, string> = {}) {
       const detail = { action, section, ...extra };
@@ -295,7 +329,7 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       } catch { return true; }
     }
 
-    // ── Someone who just reached out gets a 24h break
+    // ── Someone who reached out never sees it
     function markConverted() {
       const v = load(); v.conv = Date.now(); save(v);
       if (!root!.hidden) hide('converted');
@@ -328,25 +362,12 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     document.addEventListener('visibilitychange', () => { accrue(); if (document.hidden) flush(); });
     window.addEventListener('pagehide', () => { accrue(); flush(); });
 
-    // ── Scroll trigger: 80% of the page, after a real scroll (a page short
-    // enough to be 80% visible on load doesn't pop instantly).
-    let reachedScroll = false;
-    window.addEventListener('scroll', () => {
-      if (reachedScroll || window.scrollY <= 0) return;
-      const h = document.documentElement.scrollHeight;
-      if (h > 0 && ((window.scrollY + window.innerHeight) / h) * 100 >= scrollTarget) reachedScroll = true;
-    }, { passive: true });
-
-    // Why it's due now, or '' if it isn't.
-    // At most once per page load, and once per repeatMs across the site.
+    // Why it's due now, or '' if it isn't. Once per visitor, ever.
     let shownHere = false;
     function dueReason(): string {
       if (shownHere) return '';
-      const v = load();
-      if (v.last && Date.now() - v.last < repeatMs) return '';
-      if (!(pageMs >= delayMs || reachedScroll)) return '';
-      const kind = reachedScroll && pageMs < delayMs ? 'scroll' : 'time';
-      return v.shown ? 'repeat_' + kind : kind;
+      if (load().shown) return '';
+      return pageMs >= delayMs ? 'time' : '';
     }
 
     const isTyping = () => {
@@ -392,17 +413,37 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       emit('shown', { hours: open ? 'open' : 'closed', device: desktop ? 'desktop' : 'mobile', trigger });
     }
 
+    // Closing the card asks one question first ("What's holding you back?").
+    // The answer goes to GA4 as contact_popup_reason; closing the question
+    // again (x, backdrop, Esc or Skip) sends reason=skipped.
+    const ask = root.querySelector('.ln-popup-ask') as HTMLElement;
+    let asking = false;
+    function close(how: string) {
+      if (asking) { emit('reason', { reason: 'skipped' }); hide('asked'); return; }
+      if (how === 'converted' || !ask) { hide(how); return; }
+      emit('dismissed', { how });
+      asking = true;
+      root!.classList.add('is-asking');
+      ask.hidden = false;
+      try { card.focus({ preventScroll: true }); } catch { /* old browser */ }
+    }
+
     function hide(how: string) {
+      asking = false;
+      root!.classList.remove('is-asking');
+      if (ask) ask.hidden = true;
       root!.classList.remove('is-in');
       root!.hidden = true;
       document.body.classList.remove('ln-popup-open');
       try { lastFocus?.focus?.({ preventScroll: true }); } catch { /* gone */ }
-      if (how !== 'converted') emit('dismissed', { how });
+      if (how !== 'converted' && how !== 'asked') emit('dismissed', { how });
     }
 
     root.addEventListener('click', (e) => {
+      const reason = (e.target as Element).closest('[data-reason]') as HTMLElement | null;
+      if (reason) { emit('reason', { reason: reason.dataset.reason || 'other' }); hide('asked'); return; }
       const btn = (e.target as Element).closest('[data-dismiss]') as HTMLElement | null;
-      if (btn) hide(btn.dataset.dismiss || 'x');
+      if (btn) close(btn.dataset.dismiss || 'x');
     });
     // "Book" opens the sitewide booking modal; that counts as reaching out.
     const book = root.querySelector('.ln-popup-book') as HTMLElement | null;
@@ -412,10 +453,10 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     });
     document.addEventListener('keydown', (e) => {
       if (root.hidden) return;
-      if (e.key === 'Escape') { hide('esc'); return; }
+      if (e.key === 'Escape') { close('esc'); return; }
       // Keep Tab inside the dialog while it's open.
       if (e.key === 'Tab') {
-        const f = Array.from(card.querySelectorAll<HTMLElement>('a[href], button'));
+        const f = Array.from(card.querySelectorAll<HTMLElement>('a[href], button')).filter((el) => el.offsetParent !== null);
         if (!f.length) return;
         const first = f[0], lastEl = f[f.length - 1];
         if (e.shiftKey && (document.activeElement === first || document.activeElement === card)) { e.preventDefault(); lastEl.focus(); }
