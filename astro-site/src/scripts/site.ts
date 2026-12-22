@@ -424,14 +424,16 @@ function continueToSchedule() {
     body: JSON.stringify(payload),
     keepalive: true,
   });
-  const onSaved = () => trackLead('lead_form_submit', { form: 'modal', page_source: payload.page_source });
-  // First-party tracker (src/tracking/ln-track.js) records the lead with the
-  // visit; the button that opened the modal (data-source) names it. Sent even if
-  // the CRM write fails, since it is then the only copy of the details.
-  document.dispatchEvent(new CustomEvent('ln:lead', { detail: {
-    form: payload.page_source && payload.page_source !== 'unknown' ? payload.page_source : 'modal',
-    data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp },
-  } }));
+  const onSaved = () => {
+    trackLead('lead_form_submit', { form: 'modal', page_source: payload.page_source });
+    // First-party tracker (src/tracking/ln-track.js) records the lead with the
+    // visit; the button that opened the modal (data-source) names it. Only sent
+    // after a successful save, like lead_form_submit.
+    document.dispatchEvent(new CustomEvent('ln:lead', { detail: {
+      form: payload.page_source && payload.page_source !== 'unknown' ? payload.page_source : 'modal',
+      data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp },
+    } }));
+  };
   sendLead()
     .then((res) => {
       if (res.ok) return onSaved();
