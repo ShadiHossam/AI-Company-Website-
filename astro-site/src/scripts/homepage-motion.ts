@@ -6,6 +6,8 @@ function prefersReducedMotion(): boolean {
 }
 
 function initScrollReveal() {
+  // Phones: fast scrolling outran the fade-in and showed large blank areas.
+  if (window.matchMedia('(max-width: 767px)').matches) return;
   const reduced = prefersReducedMotion();
   const targets = document.querySelectorAll<HTMLElement>(
     '.hp-hero-copy, .hp-hero-photo, .stat-band-item, .service-card, .testimonial-card'

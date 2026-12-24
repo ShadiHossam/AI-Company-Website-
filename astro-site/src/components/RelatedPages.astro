@@ -1,31 +1,51 @@
 ---
 import { getRelatedLinks, isPageLive } from '../lib/internalLinks';
 import { INDUSTRY_SERVICE_RELATIONS, TOPIC_CLUSTERS } from '../data/pageRelations';
+import { PAGE_LABELS_AR } from '../data/pageLabelsAr';
+import { isReleased } from '../lib/arRollout';
 
 interface Props {
+  /** The page's own path, with the /ar prefix on Arabic pages. */
   path: string;
+  lang?: 'en' | 'ar';
 }
 
-const { path } = Astro.props;
-const result = getRelatedLinks(path, INDUSTRY_SERVICE_RELATIONS, TOPIC_CLUSTERS);
+const { path, lang = 'en' } = Astro.props;
+const ar = lang === 'ar';
+// Relations are keyed by English path; Arabic pages share them.
+const result = getRelatedLinks(ar ? path.replace(/^\/ar(?=\/|$)/, '') || '/' : path, INDUSTRY_SERVICE_RELATIONS, TOPIC_CLUSTERS);
 // Pending pages would render as greyed-out dead cards, so leave them out here.
-const links = result ? result.links.filter((link) => isPageLive(link.path)) : [];
+const live = result ? result.links.filter((link) => isPageLive(link.path)) : [];
+const links = ar
+  ? live
+      .filter((link) => PAGE_LABELS_AR[link.path] && isReleased(`/ar${link.path}`))
+      .map((link) => ({ path: `/ar${link.path}`, label: PAGE_LABELS_AR[link.path] }))
+  : live;
 const kind =
   result?.heading === 'Related Industries' ? 'Industry' : result?.heading === 'More on This Topic' ? 'Guide' : 'Service';
+const T = ar
+  ? {
+      eyebrow: 'تابعوا القراءة',
+      heading: { Service: 'خدمات ذات صلة', Industry: 'قطاعات ذات صلة', Guide: 'المزيد حول هذا الموضوع' }[kind],
+      kind: { Service: 'خدمة', Industry: 'قطاع', Guide: 'دليل' }[kind],
+      explore: 'اقرأوا المزيد', prev: 'السابق', next: 'التالي',
+    }
+  : { eyebrow: 'Keep exploring', heading: result?.heading, kind, explore: 'Explore', prev: 'Previous', next: 'Next' };
+const num = (n: number) => (ar ? n.toLocaleString('ar-EG', { minimumIntegerDigits: 2 }) : String(n).padStart(2, '0'));
 ---
 {result && links.length > 0 && (
   <section class="section related-pages" aria-labelledby="related-pages-heading">
     <div class="container">
       <div class="related-head">
         <div>
-          <p class="related-eyebrow">Keep exploring</p>
-          <h2 id="related-pages-heading">{result.heading}</h2>
+          <p class="related-eyebrow">{T.eyebrow}</p>
+          <h2 id="related-pages-heading">{T.heading}</h2>
         </div>
         <div class="related-nav" data-related-nav hidden>
-          <button type="button" class="related-arrow" data-related-prev aria-label="Previous">
+          <button type="button" class="related-arrow" data-related-prev aria-label={T.prev}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <button type="button" class="related-arrow" data-related-next aria-label="Next">
+          <button type="button" class="related-arrow" data-related-next aria-label={T.next}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
@@ -33,11 +53,11 @@ const kind =
       <div class="related-track" data-related-track>
         {links.map((link, i) => (
           <a href={link.path} class="related-card">
-            <span class="related-card-num">{String(i + 1).padStart(2, '0')}</span>
-            <span class="related-card-kind">{kind}</span>
+            <span class="related-card-num" aria-hidden="true">{num(i + 1)}</span>
+            <span class="related-card-kind">{T.kind}</span>
             <span class="related-card-title">{link.label}</span>
             <span class="related-card-cta">
-              Explore
+              {T.explore}
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </span>
           </a>
@@ -141,7 +161,10 @@ const kind =
   .related-card-cta svg { transition: transform 0.2s; }
   .related-card:hover .related-card-cta svg { transform: translateX(4px); }
   :global(body.rtl) .related-card-cta svg { transform: scaleX(-1); }
+  :global(body.rtl) .related-card:hover .related-card-cta svg { transform: scaleX(-1) translateX(4px); }
+  :global(body.rtl) .related-card::before { transform-origin: right; }
+  :global(body.rtl) .related-eyebrow { letter-spacing: 0; }
 
   @media (max-width: 900px) { .related-track { grid-auto-columns: minmax(240px, 46%); } }
-  @media (max-width: 600px) { .related-track { grid-auto-columns: 80%; } .related-pages { padding: 3rem 0 3.5rem; } }
+  @media (max-width: 600px) { .related-track { grid-auto-columns: 80%; } .related-card { min-height: 150px; padding: 1.25rem; } .related-track:has(> :only-child) { grid-auto-columns: 100%; } .related-pages { padding: 3rem 0 3.5rem; } }
 </style>

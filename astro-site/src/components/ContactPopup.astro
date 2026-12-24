@@ -1,7 +1,7 @@
 ---
 // Booking / WhatsApp prompt, centered on screen. Ported from New Golden
 // Office's ContactPopup. It opens once, after 15 seconds of *visible* time on
-// the page, and never again for that visitor (remembered across pages and
+// the page and once they've scrolled past the middle of it, and never again for that visitor (remembered across pages and
 // tabs via localStorage, with a cookie fallback). A visitor who opens
 // WhatsApp or the booking form, clicks email or phone, or sends a form
 // before it shows doesn't get it at all.
@@ -367,7 +367,15 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     function dueReason(): string {
       if (shownHere) return '';
       if (load().shown) return '';
-      return pageMs >= delayMs ? 'time' : '';
+      return pageMs >= delayMs && readEnough() ? 'time' : '';
+    }
+    // Past the middle of the page at some point, so it doesn't interrupt the
+    // first screen. A page too short to scroll counts as read.
+    let deepest = 0;
+    function readEnough() {
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      deepest = Math.max(deepest, window.scrollY);
+      return room < 200 || deepest >= room / 2;
     }
 
     const isTyping = () => {

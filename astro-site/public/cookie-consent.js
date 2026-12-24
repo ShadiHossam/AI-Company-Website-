@@ -7,6 +7,23 @@
     else if (narrow.addListener) narrow.addListener(onNarrow);
   }
 
+  var ar = (document.documentElement.lang || '').indexOf('ar') === 0;
+  var T = ar ? {
+    dialog: 'تفضيلات ملفات تعريف الارتباط', title: 'ملفات تعريف الارتباط',
+    body: 'نستخدم ملفات تعريف الارتباط لتحليل الزيارات وتحسين تجربتك.',
+    policy: 'سياسة الخصوصية', policyHref: '/ar/privacy',
+    accept: 'قبول الكل', customize: 'تخصيص', decline: 'رفض الكل',
+    manage: 'إدارة ملفات الارتباط', back: 'رجوع →', save: 'حفظ التفضيلات', on: 'مفعّل دائماً',
+    rows: { Essential: ['أساسية', 'ضرورية لعمل الموقع.'], Analytics: ['التحليلات', 'تساعدنا على فهم كيفية استخدام الموقع.'], Marketing: ['التسويق', 'لعرض إعلانات ومحتوى يناسبك.'] }
+  } : {
+    dialog: 'Cookie preferences', title: 'Cookie Preferences',
+    body: 'We use cookies to analyse traffic &amp; improve your experience.',
+    policy: 'Privacy Policy', policyHref: '/privacy',
+    accept: 'Accept All', customize: 'Customize', decline: 'Decline All',
+    manage: 'Manage Cookies', back: '&#8592; Back', save: 'Save Preferences', on: 'Always on',
+    rows: { Essential: ['Essential', 'Required for the site to function.'], Analytics: ['Analytics', 'Help us understand how visitors use the site.'], Marketing: ['Marketing', 'Used to show relevant ads and content.'] }
+  };
+
   window.hasCookieConsent = function() { return localStorage.getItem('cookie_consent') === 'accepted' || localStorage.getItem('cookie_consent') === 'customized'; };
   window.getCookiePrefs = function() {
     try { return JSON.parse(localStorage.getItem('cookie_prefs') || '{}'); } catch(e) { return {}; }
@@ -30,7 +47,7 @@
     var card = document.createElement('div');
     card.id = 'cookie-consent';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', 'Cookie preferences');
+    card.setAttribute('aria-label', T.dialog);
     card.style.cssText = [
       'position:fixed;bottom:24px;left:24px;width:340px;max-width:calc(100vw - 48px)',
       'background:#00253b',
@@ -40,44 +57,25 @@
       'transform:translateY(20px);opacity:0;transition:opacity .3s ease,transform .3s ease'
     ].join(';');
 
-    card.innerHTML =
-      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
-        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;" aria-hidden="true">' +
-          '<circle cx="12" cy="12" r="10" fill="rgba(0,227,253,0.12)" stroke="#00e3fd" stroke-width="1.5"/>' +
-          '<circle cx="8.5" cy="10" r="1.5" fill="#00e3fd"/>' +
-          '<circle cx="14" cy="8" r="1" fill="#00e3fd"/>' +
-          '<circle cx="15" cy="14" r="1.5" fill="#00e3fd"/>' +
-          '<circle cx="10" cy="15" r="1" fill="#00e3fd"/>' +
-        '</svg>' +
-        '<span style="font-size:0.9375rem;font-weight:700;color:#fff;letter-spacing:-0.01em;">Cookie Preferences</span>' +
-      '</div>' +
-      '<p id="cookie-consent-desc" style="margin:0 0 18px;font-size:0.8rem;line-height:1.65;color:rgba(255,255,255,0.50);">' +
-        'We use cookies to analyse traffic &amp; improve your experience. ' +
-        '<a href="/privacy" style="color:#00e3fd;text-decoration:none;border-bottom:1px solid rgba(0,227,253,0.35);">Privacy Policy</a>' +
-      '</p>' +
-      '<button id="accept-cookies" style="width:100%;background:linear-gradient(135deg,#00e3fd 0%,#00aacc 100%);color:#00253b;border:none;border-radius:8px;padding:10px 0;font-weight:700;cursor:pointer;font-size:0.875rem;margin-bottom:8px;transition:opacity .2s;">Accept All</button>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-        '<button id="customize-cookies" style="background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.75);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 0;font-weight:600;cursor:pointer;font-size:0.8125rem;transition:background .2s;">Customize</button>' +
-        '<button id="decline-cookies" style="background:transparent;color:rgba(255,255,255,0.35);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:9px 0;font-weight:600;cursor:pointer;font-size:0.8125rem;transition:color .2s;">Decline All</button>' +
-      '</div>';
+    card.innerHTML = cardHtml();
 
     document.body.appendChild(card);
     fitCard(card);
     bindButtons();
   }
 
-  /* On phones the card used to span the screen and cover the WhatsApp and
-     booking floats (WhatsAppButton.astro: 50px wide, 16px from the right, on
-     both EN and AR) before the visitor had chosen. Keep it left of them. */
+  /* On phones the card used to span the screen and cover the WhatsApp float
+     (WhatsAppButton.astro: 50px wide, 16px from the right in EN and from
+     the left in AR) before the visitor had chosen. Keep it beside it. */
   function fitCard(card) {
     if (!card) return;
     if (narrow && narrow.matches) {
-      card.style.left = '12px';
-      card.style.right = '78px';
+      card.style.left = ar ? '78px' : '12px';
+      card.style.right = ar ? '12px' : '78px';
       card.style.bottom = '16px';
       card.style.width = 'auto';
       card.style.maxWidth = 'none';
-      card.style.padding = '18px 16px 16px';
+      card.style.padding = '12px';
     } else {
       card.style.left = '24px';
       card.style.right = 'auto';
@@ -90,12 +88,32 @@
 
   function getCard() { return document.getElementById('cookie-consent'); }
 
-  buildCard();
-  requestAnimationFrame(function() {
-    var c = getCard();
-    c.style.opacity = '1';
-    c.style.transform = 'translateY(0)';
-  });
+  function showCard() {
+    if (getCard() || localStorage.getItem('cookie_consent')) return;
+    buildCard();
+    requestAnimationFrame(function() {
+      var c = getCard();
+      if (!c) return;
+      c.style.opacity = '1';
+      c.style.transform = 'translateY(0)';
+    });
+  }
+  /* On phones the card sat on top of the first screen's main button, so there
+     it waits for the first scroll, or 8 seconds. Keep the time limit: our own
+     tracker (src/tracking/ln-track.js) runs until the visitor declines, so
+     everyone has to be offered the choice, including people who don't scroll. */
+  if (narrow && narrow.matches && window.scrollY < 200 && document.documentElement.scrollHeight > window.innerHeight + 400) {
+    var onScroll = function() { if (window.scrollY >= 200) reveal(); };
+    var reveal = function() {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      showCard();
+    };
+    var timer = setTimeout(reveal, 8000);
+    window.addEventListener('scroll', onScroll, { passive: true });
+  } else {
+    showCard();
+  }
 
   /* ── Customize panel (inline, replaces card content) ── */
   function showCustomize() {
@@ -106,13 +124,13 @@
 
     card.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">' +
-        '<span style="font-size:0.9375rem;font-weight:700;color:#fff;">Manage Cookies</span>' +
-        '<button id="cookie-back" aria-label="Back" style="background:none;border:none;color:rgba(255,255,255,0.35);cursor:pointer;font-size:1rem;padding:2px 6px;line-height:1;">&#8592; Back</button>' +
+        '<span style="font-size:0.9375rem;font-weight:700;color:#fff;">' + T.manage + '</span>' +
+        '<button id="cookie-back" style="background:none;border:none;color:rgba(255,255,255,0.75);cursor:pointer;font-family:inherit;font-size:0.875rem;padding:8px 6px;line-height:1;">' + T.back + '</button>' +
       '</div>' +
-      buildRow('Essential', 'Required for the site to function.', false, true) +
-      buildRow('Analytics', 'Help us understand how visitors use the site.', true, analyticsOn) +
-      buildRow('Marketing', 'Used to show relevant ads and content.', true, marketingOn) +
-      '<button id="save-cookie-prefs" style="width:100%;margin-top:18px;background:linear-gradient(135deg,#00e3fd 0%,#00aacc 100%);color:#00253b;border:none;border-radius:8px;padding:10px 0;font-weight:700;cursor:pointer;font-size:0.875rem;">Save Preferences</button>';
+      buildRow('Essential', false, true) +
+      buildRow('Analytics', true, analyticsOn) +
+      buildRow('Marketing', true, marketingOn) +
+      '<button id="save-cookie-prefs" style="width:100%;margin-top:18px;background:linear-gradient(135deg,#00e3fd 0%,#00aacc 100%);color:#00253b;border:none;border-radius:8px;padding:10px 0;font-weight:700;cursor:pointer;font-size:0.875rem;">' + T.save + '</button>';
 
     /* wire up toggles */
     ['Analytics','Marketing'].forEach(function(name) {
@@ -141,16 +159,17 @@
     };
   }
 
-  function buildRow(label, desc, toggleable, checked) {
+  function buildRow(key, toggleable, checked) {
+    var label = T.rows[key][0], desc = T.rows[key][1];
     return '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.08);">' +
       '<div style="flex:1;">' +
         '<div style="font-size:0.8125rem;font-weight:600;color:rgba(255,255,255,0.85);margin-bottom:2px;">' + label +
-          (toggleable ? '' : ' <span style="font-size:0.68rem;background:rgba(0,227,253,0.15);color:#00e3fd;border-radius:4px;padding:1px 6px;font-weight:600;">Always on</span>') +
+          (toggleable ? '' : ' <span style="font-size:0.68rem;background:rgba(0,227,253,0.15);color:#00e3fd;border-radius:4px;padding:1px 6px;font-weight:600;">' + T.on + '</span>') +
         '</div>' +
-        '<div style="font-size:0.75rem;color:rgba(255,255,255,0.40);line-height:1.5;">' + desc + '</div>' +
+        '<div style="font-size:0.75rem;color:rgba(255,255,255,0.65);line-height:1.5;">' + desc + '</div>' +
       '</div>' +
       (toggleable
-        ? '<label data-toggle="' + label + '" style="position:relative;display:inline-block;width:38px;height:22px;flex-shrink:0;margin-top:3px;cursor:pointer;">' +
+        ? '<label data-toggle="' + key + '" style="position:relative;display:inline-block;width:38px;height:22px;flex-shrink:0;margin-top:3px;cursor:pointer;">' +
             '<input type="checkbox"' + (checked ? ' checked' : '') + ' style="opacity:0;width:0;height:0;position:absolute;">' +
             '<span class="ck-track" style="position:absolute;inset:0;background:rgba(255,255,255,0.12);border-radius:22px;transition:background .25s;"></span>' +
             '<span class="ck-thumb" style="position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .25s;pointer-events:none;"></span>' +
@@ -160,25 +179,33 @@
   }
 
   function rebuildCard() {
-    getCard().innerHTML =
+    getCard().innerHTML = cardHtml();
+    bindButtons();
+  }
+
+  /* On phones: no title row and all three buttons on one line, so the card
+     covers a strip at the bottom instead of a third of the first screen. */
+  function cardHtml() {
+    var small = !!(narrow && narrow.matches);
+    var btn = 'border-radius:8px;min-height:40px;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap;' +
+      'font-size:' + (small ? '0.75rem' : '0.8125rem') + ';padding:' + (small ? '0 4px' : '9px 0') + ';';
+    return (small ? '' :
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
         '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;" aria-hidden="true">' +
           '<circle cx="12" cy="12" r="10" fill="rgba(0,227,253,0.12)" stroke="#00e3fd" stroke-width="1.5"/>' +
           '<circle cx="8.5" cy="10" r="1.5" fill="#00e3fd"/><circle cx="14" cy="8" r="1" fill="#00e3fd"/>' +
           '<circle cx="15" cy="14" r="1.5" fill="#00e3fd"/><circle cx="10" cy="15" r="1" fill="#00e3fd"/>' +
         '</svg>' +
-        '<span style="font-size:0.9375rem;font-weight:700;color:#fff;letter-spacing:-0.01em;">Cookie Preferences</span>' +
-      '</div>' +
-      '<p style="margin:0 0 18px;font-size:0.8rem;line-height:1.65;color:rgba(255,255,255,0.50);">' +
-        'We use cookies to analyse traffic &amp; improve your experience. ' +
-        '<a href="/privacy" style="color:#00e3fd;text-decoration:none;border-bottom:1px solid rgba(0,227,253,0.35);">Privacy Policy</a>' +
+        '<span style="font-size:0.9375rem;font-weight:700;color:#fff;">' + T.title + '</span>' +
+      '</div>') +
+      '<p id="cookie-consent-desc" style="margin:0 0 ' + (small ? '10px' : '18px') + ';font-size:0.8rem;line-height:1.55;color:rgba(255,255,255,0.75);">' +
+        T.body + ' <a href="' + T.policyHref + '" style="color:#00e3fd;text-decoration:none;border-bottom:1px solid rgba(0,227,253,0.35);">' + T.policy + '</a>' +
       '</p>' +
-      '<button id="accept-cookies" style="width:100%;background:linear-gradient(135deg,#00e3fd 0%,#00aacc 100%);color:#00253b;border:none;border-radius:8px;padding:10px 0;font-weight:700;cursor:pointer;font-size:0.875rem;margin-bottom:8px;">Accept All</button>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-        '<button id="customize-cookies" style="background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.75);border:1px solid rgba(255,255,255,0.14);border-radius:8px;padding:9px 0;font-weight:600;cursor:pointer;font-size:0.8125rem;">Customize</button>' +
-        '<button id="decline-cookies" style="background:transparent;color:rgba(255,255,255,0.35);border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:9px 0;font-weight:600;cursor:pointer;font-size:0.8125rem;">Decline All</button>' +
+      '<div style="display:grid;grid-template-columns:' + (small ? '1fr 1fr 1fr' : '1fr 1fr') + ';gap:' + (small ? '6px' : '8px') + ';">' +
+        '<button id="accept-cookies" style="' + btn + (small ? '' : 'grid-column:1 / -1;font-size:0.875rem;') + 'background:linear-gradient(135deg,#00e3fd 0%,#00aacc 100%);color:#00253b;border:none;font-weight:700;">' + T.accept + '</button>' +
+        '<button id="customize-cookies" style="' + btn + 'background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.85);border:1px solid rgba(255,255,255,0.18);">' + T.customize + '</button>' +
+        '<button id="decline-cookies" style="' + btn + 'background:transparent;color:rgba(255,255,255,0.75);border:1px solid rgba(255,255,255,0.18);">' + T.decline + '</button>' +
       '</div>';
-    bindButtons();
   }
 
   function dismiss(choice) {

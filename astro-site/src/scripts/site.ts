@@ -541,6 +541,46 @@ declare global {
   }
 }
 
+// ── Long card grids start folded, with a "Show more" button ──
+// Phones: any grid of 5+ cards on a page shows the first three. Grids marked
+// data-fold (the Abu Dhabi hub) fold at every width. Everything stays in the
+// HTML, so search engines and in-page links still reach the hidden cards.
+const FOLD_GRIDS = '.apps-grid, .builds-grid, .bento-grid-4, .bento-grid-3, .bento-grid-2, .fold-list, .industry-groups';
+function foldGrids() {
+  const arabic = document.documentElement.lang.startsWith('ar');
+  const add = (grid: HTMLElement, always: boolean) => {
+    const total = grid.children.length;
+    if (total < 5 || grid.classList.contains('is-folded') || grid.closest('[hidden]')) return;
+    // A link to a card (or something inside one) must land on it, not on a gap.
+    if (location.hash.length > 1 && grid.querySelector(`#${CSS.escape(decodeURIComponent(location.hash.slice(1)))}`)) return;
+    grid.classList.add('is-folded');
+    if (always) grid.classList.add('is-folded-always');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fold-btn' + (always ? ' fold-btn-always' : '');
+    const n = (total - 3).toLocaleString(arabic ? 'ar-AE' : 'en-AE');
+    btn.textContent = grid.dataset.foldAll ?? (arabic ? `عرض المزيد (${n})` : `Show ${n} more`);
+    btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', () => {
+      const firstNew = grid.children[3] as HTMLElement;
+      grid.classList.remove('is-folded', 'is-folded-always');
+      btn.remove();
+      firstNew.tabIndex = -1;
+      firstNew.focus({ preventScroll: true });
+    });
+    grid.insertAdjacentElement('afterend', btn);
+  };
+  document.querySelectorAll<HTMLElement>('[data-fold]').forEach((g) => add(g, true));
+  document.querySelectorAll<HTMLElement>(FOLD_GRIDS).forEach((g) => add(g, false));
+  // Source lists at the end of long guides.
+  document.querySelectorAll<HTMLElement>('main h2').forEach((h) => {
+    if (!/^(References|Sources|المراجع|المصادر)$/.test(h.textContent?.trim() ?? '')) return;
+    const list = h.nextElementSibling;
+    if (list instanceof HTMLElement && /^(OL|UL)$/.test(list.tagName)) add(list, false);
+  });
+}
+foldGrids();
+
 Object.assign(window, {
   toggleServicesDropdown,
   toggleIndustriesDropdown,
