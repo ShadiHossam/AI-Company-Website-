@@ -98,7 +98,7 @@ export function checkPhone(code: string, raw: string, lang: Lang = 'en'): PhoneR
   return { ok: true, e164: code + digits };
 }
 
-// For fields with no country picker (/contact): accept "+<code>…", "00<code>…", or a
+// For fields with no country picker (the article sidebar form): accept "+<code>…", "00<code>…", or a
 // local UAE number, since the site targets the UAE.
 export function checkPhoneFree(raw: string, lang: Lang = 'en'): PhoneResult {
   const intl = splitInternational(toLatinDigits(raw));
@@ -137,6 +137,28 @@ export function checkEmail(raw: string, lang: Lang = 'en'): EmailResult {
 }
 
 // ── Inline error UI (shared look: .field-invalid + .field-error-msg in global.css) ──
+
+// Ties a country-code <select> to its phone field: the example follows the country,
+// letters never make it in, and a pasted "+966 50…" picks the country by itself.
+export function wirePhoneField(select: HTMLSelectElement | null, phone: HTMLInputElement | null, recheck: () => void) {
+  if (!phone) return;
+  const syncHint = () => { if (select) phone.placeholder = phoneExample(select.value) || phone.placeholder; };
+  syncHint();
+  phone.addEventListener('input', () => {
+    let v = toLatinDigits(phone.value);
+    const intl = select ? splitInternational(v) : null;
+    if (intl && select && [...select.options].some(o => o.value === intl.code)) {
+      select.value = intl.code;
+      syncHint();
+      v = intl.rest;
+    }
+    // Digits plus the spacing people naturally type.
+    const cleaned = v.replace(/[^\d\s\-()+]/g, '');
+    if (cleaned !== phone.value) phone.value = cleaned;
+    recheck();
+  });
+  select?.addEventListener('change', () => { syncHint(); recheck(); });
+}
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 

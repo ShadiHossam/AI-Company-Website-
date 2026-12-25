@@ -5,6 +5,7 @@ import { loadPageContent, getVal } from "../lib/page-content";
 import { getSiteConfig } from "../lib/config";
 import FaqAccordion from "../components/FaqAccordion.astro";
 import PageHero from '../components/PageHero.astro';
+import CountryCodeSelect from '../components/CountryCodeSelect.astro';
 
 export const prerender = false;
 
@@ -137,7 +138,10 @@ const contactLdJson = [
               </div>
               <div>
                 <label class="form-label" for="c-whatsapp">WhatsApp Number *</label>
-                <input class="form-input" id="c-whatsapp" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+971 50 123 4567" required />
+                <div class="flex">
+                  <CountryCodeSelect id="c-country-code" lang="en" />
+                  <input class="form-input" id="c-whatsapp" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="20" style="border-radius:0 8px 8px 0;min-width:0;padding-inline:.75rem;" placeholder="50 123 4567" required />
+                </div>
               </div>
               <div style="grid-column:1/-1;">
                 <label class="form-label" for="c-challenge">What do you want to automate? <span class="form-optional">(optional)</span></label>
@@ -347,9 +351,18 @@ const contactLdJson = [
 </section>
 
 <script>
-  import { checkEmail, checkPhoneFree, pageLang } from '../scripts/lead-validation';
+  import { checkEmail, checkPhone, pageLang, wirePhoneField } from '../scripts/lead-validation';
 
   let currentContactStep = 1;
+
+  const codeSelect = document.getElementById('c-country-code') as HTMLSelectElement;
+  const phoneInput = document.getElementById('c-whatsapp') as HTMLInputElement;
+  const dialCode = () => codeSelect.value;
+  wirePhoneField(codeSelect, phoneInput, () => {
+    if (!phoneInput.classList.contains('field-invalid')) return;
+    const problem = fieldProblem(phoneInput);
+    if (problem) showFieldError(phoneInput, problem); else clearFieldError(phoneInput);
+  });
 
   type ValidatableField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -370,7 +383,8 @@ const contactLdJson = [
       errEl.id = errId;
       errEl.className = 'field-error-msg';
       errEl.setAttribute('role', 'alert');
-      field.insertAdjacentElement('afterend', errEl);
+      // The phone field shares a row with its country code: the message goes under both.
+      (field === phoneInput ? field.parentElement! : field).insertAdjacentElement('afterend', errEl);
     }
     errEl.textContent = message;
     field.setAttribute('aria-describedby', errId);
@@ -380,7 +394,7 @@ const contactLdJson = [
   // everything else uses the browser's required/empty check.
   function fieldProblem(field: ValidatableField): string {
     if (field.id === 'c-email') { const r = checkEmail(field.value, pageLang()); return r.ok ? '' : r.error!; }
-    if (field.id === 'c-whatsapp') { const r = checkPhoneFree(field.value, pageLang()); return r.ok ? '' : r.error; }
+    if (field.id === 'c-whatsapp') { const r = checkPhone(dialCode(), field.value, pageLang()); return r.ok ? '' : r.error; }
     return field.checkValidity() ? '' : field.validationMessage;
   }
 
@@ -402,7 +416,14 @@ const contactLdJson = [
     }
     const summary = document.getElementById('cf-step-' + n + '-error-summary');
     if (summary) summary.style.display = firstInvalid ? 'block' : 'none';
-    if (firstInvalid) firstInvalid.focus();
+    if (firstInvalid) {
+      // Show the form from its title down; if the field is too far below that, centre the field.
+      const box = document.querySelector<HTMLElement>('.form-box')!;
+      const gap = firstInvalid.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+      firstInvalid.focus({ preventScroll: true });
+      if (gap < window.innerHeight - 160) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     return !firstInvalid;
   }
 
@@ -434,7 +455,7 @@ const contactLdJson = [
     const wa      = (document.getElementById('c-whatsapp') as HTMLInputElement).value.trim();
     const company = (document.getElementById('c-company') as HTMLInputElement).value.trim();
     if (!validateContactStep(1)) return;
-    const phone = checkPhoneFree(wa);
+    const phone = checkPhone(dialCode(), wa);
     if (!phone.ok) return; // validateContactStep already showed why
 
     const btn = document.getElementById('contact-submit-btn') as HTMLButtonElement;
@@ -534,7 +555,7 @@ const contactLdJson = [
     .step-error-summary { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:10px; padding:0.75rem 1rem; color:#ef4444; font-size:0.8125rem; font-weight:600; margin-bottom:1rem; }
     .contact-card { background:#fff; border:1px solid rgba(0,37,59,0.10); border-radius:16px; padding:1.5rem; transition:all 0.2s; }
     .contact-card:hover { border-color:rgba(0,227,253,0.35); box-shadow:0 12px 48px rgba(0,227,253,0.10); }
-    .form-box { background:#fff; border:1px solid rgba(0,37,59,0.10); border-radius:24px; padding:2.5rem; box-shadow:0 20px 40px rgba(0,59,92,0.04); }
+    .form-box { scroll-margin-top:88px; background:#fff; border:1px solid rgba(0,37,59,0.10); border-radius:24px; padding:2.5rem; box-shadow:0 20px 40px rgba(0,59,92,0.04); }
     .trust-pill { display:flex; align-items:center; gap:8px; padding:10px 16px; background:rgba(0,227,253,0.08); border:1px solid rgba(0,227,253,0.20); border-radius:12px; font-size:0.82rem; color:#42474e; font-weight:500; }
     .step-indicator { display:flex; align-items:center; justify-content:center; gap:0; margin-bottom:2rem; }
     .step-dot-sm { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:700; border:1px solid rgba(0,37,59,0.15); color:#6b7280; background:#fff; transition:all 0.3s; position:relative; z-index:1; }

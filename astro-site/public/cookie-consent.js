@@ -119,8 +119,10 @@
   function showCustomize() {
     var card = getCard();
     var prefs = window.getCookiePrefs();
-    var analyticsOn = prefs.analytics !== false;
-    var marketingOn = prefs.marketing !== false;
+    // Off until the visitor turns them on. Someone who pressed Accept All sees them on.
+    var all = localStorage.getItem('cookie_consent') === 'accepted';
+    var analyticsOn = all || prefs.analytics === true;
+    var marketingOn = all || prefs.marketing === true;
 
     card.innerHTML =
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">' +
@@ -143,7 +145,9 @@
         track.style.background = cb.checked ? '#00e3fd' : 'rgba(255,255,255,0.12)';
         thumb.style.transform  = cb.checked ? 'translateX(16px)' : 'none';
       }
-      lbl.addEventListener('click', function(e) { e.preventDefault(); cb.checked = !cb.checked; sync(); });
+      cb.addEventListener('change', sync);
+      cb.addEventListener('focus', function() { if (cb.matches(':focus-visible')) track.style.outline = '2px solid #fff'; });
+      cb.addEventListener('blur', function() { track.style.outline = ''; });
       sync();
     });
 
@@ -152,8 +156,8 @@
       var aCb = getCard().querySelector('[data-toggle="Analytics"] input');
       var mCb = getCard().querySelector('[data-toggle="Marketing"] input');
       localStorage.setItem('cookie_prefs', JSON.stringify({
-        analytics: aCb ? aCb.checked : true,
-        marketing: mCb ? mCb.checked : true
+        analytics: aCb ? aCb.checked : false,
+        marketing: mCb ? mCb.checked : false
       }));
       dismiss('customized');
     };
@@ -170,7 +174,7 @@
       '</div>' +
       (toggleable
         ? '<label data-toggle="' + key + '" style="position:relative;display:inline-block;width:38px;height:22px;flex-shrink:0;margin-top:3px;cursor:pointer;">' +
-            '<input type="checkbox"' + (checked ? ' checked' : '') + ' style="opacity:0;width:0;height:0;position:absolute;">' +
+            '<input type="checkbox" aria-label="' + label + '"' + (checked ? ' checked' : '') + ' style="opacity:0;width:0;height:0;position:absolute;">' +
             '<span class="ck-track" style="position:absolute;inset:0;background:rgba(255,255,255,0.12);border-radius:22px;transition:background .25s;"></span>' +
             '<span class="ck-thumb" style="position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .25s;pointer-events:none;"></span>' +
           '</label>'

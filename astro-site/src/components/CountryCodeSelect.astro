@@ -1,0 +1,45 @@
+---
+// Dial-code picker that sits in front of a WhatsApp field. Shared by the booking
+// modal and /contact, in both languages; scripts/lead-validation.ts wires the two together.
+interface Props {
+  id: string;
+  lang?: 'en' | 'ar';
+}
+const { id, lang = 'en' } = Astro.props;
+const CODES = [
+  ['🇦🇪', '+971'], ['🇸🇦', '+966'], ['🇰🇼', '+965'], ['🇶🇦', '+974'], ['🇧🇭', '+973'], ['🇴🇲', '+968'],
+  ['🇪🇬', '+20'], ['🇯🇴', '+962'], ['🇱🇧', '+961'], ['🇮🇳', '+91'], ['🇵🇰', '+92'], ['🇵🇭', '+63'],
+  ['🇬🇧', '+44'], ['🇺🇸', '+1'], ['🇫🇷', '+33'], ['🇩🇪', '+49'], ['🇨🇳', '+86'], ['🇷🇺', '+7'],
+];
+---
+
+<select id={id} class:list={['country-code', { 'country-code-ar': lang === 'ar' }]} aria-label={lang === 'ar' ? 'كود البلد' : 'Country code'}>
+  {CODES.map(([flag, code]) => <option value={code}>{flag} {code}</option>)}
+</select>
+
+<style>
+  .country-code {
+    flex-shrink: 0;
+    padding: .75rem 1.5rem .75rem .75rem;
+    border: 1px solid #CBD5E1;
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+    background: #F8FAFC url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22><path d=%22M1 1l4 4 4-4%22 stroke=%22%2372787e%22 stroke-width=%221.5%22 fill=%22none%22 stroke-linecap=%22round%22/></svg>') no-repeat right .5rem center;
+    color: #42474e;
+    font-size: 1rem; /* under 16px, iPhones zoom the page when the field is tapped */
+    font-weight: 500;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  @media (min-width: 641px) { .country-code { font-size: .875rem; } }
+  .country-code:focus-visible { outline: 2px solid #006875; outline-offset: 2px; }
+  .country-code-ar {
+    direction: ltr;
+    padding: .75rem .75rem .75rem 1.5rem;
+    border: 1px solid #CBD5E1;
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    background-position: left .5rem center;
+  }
+</style>

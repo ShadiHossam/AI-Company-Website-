@@ -5,9 +5,10 @@
 // makes it one as far as TypeScript is concerned too, which `declare global`
 // below requires.
 import {
-  pageLang, checkEmail, checkPhone, splitInternational, phoneExample, toLatinDigits,
+  pageLang, checkEmail, checkPhone, wirePhoneField,
   showFieldError, clearFieldError, showEmailSuggestion,
 } from './lead-validation';
+import { COMPANY } from '../config/company';
 
 function toggleServicesDropdown() {
   const btn = document.getElementById('services-btn');
@@ -85,6 +86,35 @@ function toggleMenu() {
   }
 }
 
+// Tapping the page behind the open mobile menu, or Escape, closes it. Captured, so
+// the tap only closes the menu and doesn't also press whatever is underneath.
+const mobileMenuOpen = () => !!document.getElementById('mobile-menu')?.classList.contains('open');
+document.addEventListener('click', (e) => {
+  if (!mobileMenuOpen() || (e.target as Element | null)?.closest?.('#navbar, #modal, #lnPopup, #cookie-consent')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  toggleMenu();
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !mobileMenuOpen() || document.querySelector('#modal.open')) return;
+  toggleMenu();
+  document.getElementById('hamburger')?.focus();
+});
+
+// Mark the current page in the mobile menu, or its closest parent when the page itself
+// isn't listed (an article marks Blog).
+(function markCurrentPage() {
+  const clean = (p: string) => p.replace(/\/+$/, '');
+  const here = clean(location.pathname);
+  let best: HTMLAnchorElement | null = null;
+  document.querySelectorAll<HTMLAnchorElement>('#mobile-menu a[href]:not([lang])').forEach((a) => {
+    const path = clean(a.pathname);
+    if ((here === path || here.startsWith(path + '/')) && path.length > (best ? clean(best.pathname).length : 0)) best = a;
+  });
+  const link = best as HTMLAnchorElement | null;
+  link?.setAttribute('aria-current', clean(link.pathname) === here ? 'page' : 'true');
+})();
+
 function toggleMobileSection(btn: HTMLElement) {
   const sub = btn.nextElementSibling as HTMLElement | null;
   if (!sub) return;
@@ -147,13 +177,57 @@ function initCalendly(el: HTMLElement | null, prefill: CalendlyPrefill = {}) {
   const base = el.dataset.url.replace(/&(name|email|a\d)=[^&]*/g, '');
   const extra = Object.entries(prefill).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v!)}`).join('');
   const url = base + (base.includes('?') ? '' : '?') + extra;
+  // A blocked or very slow Calendly used to leave this space blank. If it does arrive
+  // after the message is up, the calendar replaces the message.
+  const fail = () => showCalendlyFallback(el, prefill);
+  const timer = window.setTimeout(fail, 12000);
   loadCalendly().then(() => {
+    clearTimeout(timer);
     const cal = (window as unknown as { Calendly?: { initInlineWidget(o: { url: string; parentElement: HTMLElement }): void } }).Calendly;
-    if (!cal) return;
+    if (!cal) { fail(); return; }
+    el.classList.remove('calendly-failed');
     el.innerHTML = '';
     el.dataset.processed = 'true';
     cal.initInlineWidget({ url, parentElement: el });
-  }).catch(() => {});
+  }).catch(() => { clearTimeout(timer); fail(); });
+}
+
+const CALENDLY_FALLBACK = {
+  en: {
+    title: 'The calendar did not load',
+    text: 'Try again, or send us a WhatsApp message and we will book the call for you.',
+    retry: 'Try again', wa: 'Message us on WhatsApp', msg: "Hi Lenoo AI, I'd like to book a free consultation.",
+  },
+  ar: {
+    title: 'لم يتم تحميل التقويم',
+    text: 'حاول مرة أخرى، أو راسلنا على واتساب وسنحجز لك المكالمة.',
+    retry: 'حاول مرة أخرى', wa: 'راسلنا على واتساب', msg: 'مرحباً Lenoo AI، أريد حجز استشارة مجانية.',
+  },
+};
+
+function showCalendlyFallback(el: HTMLElement, prefill: CalendlyPrefill) {
+  const t = CALENDLY_FALLBACK[pageLang()];
+  const add = (tag: string, cls: string, text: string) => {
+    const n = document.createElement(tag);
+    n.className = cls;
+    n.textContent = text;
+    return n;
+  };
+  const box = add('div', 'calendly-fallback', '');
+  box.setAttribute('role', 'alert');
+  const retry = add('button', 'btn-primary', t.retry) as HTMLButtonElement;
+  retry.type = 'button';
+  retry.addEventListener('click', () => {
+    retry.disabled = true;
+    initCalendly(el, prefill);
+  });
+  const wa = add('a', 'calendly-fallback-wa', t.wa) as HTMLAnchorElement;
+  wa.href = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(t.msg)}`;
+  wa.target = '_blank';
+  wa.rel = 'noopener';
+  box.append(add('p', 'calendly-fallback-title', t.title), add('p', 'calendly-fallback-text', t.text), retry, wa);
+  el.classList.add('calendly-failed');
+  el.replaceChildren(box);
 }
 
 // Lead tracking: GA4 events for every contact action, and UTM tags on the
@@ -337,31 +411,13 @@ function validateStep(n: number): boolean {
   if (!modal) return;
   const select = modal.querySelector<HTMLSelectElement>('#country-code');
   const phone = modal.querySelector<HTMLInputElement>('#whatsapp');
-  const syncPhoneHint = () => { if (phone && select) phone.placeholder = phoneExample(select.value) || phone.placeholder; };
-  syncPhoneHint();
+  wirePhoneField(select, phone, () => { if (phone?.classList.contains('field-invalid')) validateModalField('whatsapp'); });
 
   modal.querySelectorAll<HTMLInputElement>('#step-1 input:not([type=hidden])').forEach(input => {
     input.addEventListener('blur', () => { if (input.value.trim()) validateModalField(input.id); });
     input.addEventListener('input', () => {
       if (input.classList.contains('field-invalid')) validateModalField(input.id);
     });
-  });
-
-  phone?.addEventListener('input', () => {
-    let v = toLatinDigits(phone.value);
-    const intl = select ? splitInternational(v) : null;
-    if (intl && select && [...select.options].some(o => o.value === intl.code)) {
-      select.value = intl.code;
-      syncPhoneHint();
-      v = intl.rest;
-    }
-    // Digits plus the spacing people naturally type; letters never make it in.
-    const cleaned = v.replace(/[^\d\s\-()+]/g, '');
-    if (cleaned !== phone.value) phone.value = cleaned;
-  });
-  select?.addEventListener('change', () => {
-    syncPhoneHint();
-    if (phone?.value.trim()) validateModalField('whatsapp');
   });
 })();
 

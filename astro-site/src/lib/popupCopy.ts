@@ -35,11 +35,6 @@ export interface PopupUi {
   close: string;
   status: string;
   closed: string;
-  /** One question asked when the visitor closes the card (contact_popup_reason). */
-  ask: string;
-  /** [GA4 value, label] pairs. Values stay English so reports read the same in both languages. */
-  reasons: [string, string][];
-  skip: string;
 }
 
 export const POPUP_UI: Record<PopupLang, PopupUi> = {
@@ -49,15 +44,6 @@ export const POPUP_UI: Record<PopupLang, PopupUi> = {
     close: 'Close',
     status: 'Available now',
     closed: "We're offline right now. WhatsApp messages get a reply from 9am Dubai time, Monday to Saturday.",
-    ask: "What's holding you back?",
-    reasons: [
-      ['just_browsing', "I'm just looking around"],
-      ['price_first', 'I want to know the price first'],
-      ['not_sure_fit', "I'm not sure AI fits my business"],
-      ['not_now', 'Not the right time'],
-      ['other', 'Something else'],
-    ],
-    skip: 'Skip',
   },
   ar: {
     book: 'احجز مكالمة مجانية لمدة 30 دقيقة',
@@ -65,15 +51,6 @@ export const POPUP_UI: Record<PopupLang, PopupUi> = {
     close: 'إغلاق',
     status: 'متاحون الآن',
     closed: 'نحن خارج ساعات العمل الآن. نرد على رسائل واتساب من الساعة 9 صباحًا بتوقيت دبي، من الاثنين إلى السبت.',
-    ask: 'ما الذي يؤخرك؟',
-    reasons: [
-      ['just_browsing', 'أتصفح فقط'],
-      ['price_first', 'أريد معرفة السعر أولًا'],
-      ['not_sure_fit', 'لست متأكدًا أن الذكاء الاصطناعي يناسب نشاطي'],
-      ['not_now', 'الوقت غير مناسب الآن'],
-      ['other', 'سبب آخر'],
-    ],
-    skip: 'تخطي',
   },
 };
 

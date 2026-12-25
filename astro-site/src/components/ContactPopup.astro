@@ -68,15 +68,6 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     <p class="ln-popup-hours" data-closed-only>{ui.closed}</p>
     </div>
 
-    <div class="ln-popup-ask" hidden>
-      <p class="ln-popup-title ln-popup-ask-title">{ui.ask}</p>
-      <div class="ln-popup-reasons">
-        {ui.reasons.map(([value, label]) => (
-          <button type="button" class="ln-popup-reason" data-reason={value}>{label}</button>
-        ))}
-      </div>
-      <button type="button" class="ln-popup-skip" data-dismiss="skip">{ui.skip}</button>
-    </div>
   </div>
 </div>
 
@@ -121,10 +112,10 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
 
   .ln-popup-x {
     position: absolute;
-    top: 12px;
-    inset-inline-end: 12px;
-    width: 36px;
-    height: 36px;
+    top: 8px;
+    inset-inline-end: 8px;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -210,42 +201,6 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
   .ln-popup[data-primary='wa'] .ln-popup-wa { background: #128a4a; box-shadow: 0 8px 20px -6px rgba(18, 138, 74, 0.5); }
   .ln-popup[data-primary='wa'] .ln-popup-wa:hover { background: #0f7a41; }
   .ln-popup[data-primary='wa'] .ln-popup-actions { flex-direction: column-reverse; }
-
-  /* Exit question, shown in place of the main panel when the visitor closes it. */
-  .ln-popup.is-asking .ln-popup-main { display: none; }
-  .ln-popup-ask[hidden] { display: none; }
-  .ln-popup-ask-title { margin-bottom: 16px; }
-  .ln-popup-reasons { display: flex; flex-direction: column; gap: 8px; }
-  .ln-popup-reason {
-    min-height: 46px;
-    padding: 10px 16px;
-    border: 1.5px solid var(--border, #d9e2ea);
-    border-radius: 12px;
-    background: #fff;
-    font: inherit;
-    font-family: var(--ui);
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--navy);
-    cursor: pointer;
-    text-align: start;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-  }
-  .ln-popup-reason:hover { border-color: var(--teal); background: rgba(0, 138, 154, 0.05); }
-  .ln-popup-skip {
-    margin-top: 12px;
-    padding: 8px 12px;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-family: var(--ui);
-    font-size: 0.88rem;
-    color: var(--muted);
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .ln-popup-reason:focus-visible,
-  .ln-popup-skip:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 
   .ln-popup-hours {
     margin: 10px 0 0;
@@ -421,37 +376,17 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
       emit('shown', { hours: open ? 'open' : 'closed', device: desktop ? 'desktop' : 'mobile', trigger });
     }
 
-    // Closing the card asks one question first ("What's holding you back?").
-    // The answer goes to GA4 as contact_popup_reason; closing the question
-    // again (x, backdrop, Esc or Skip) sends reason=skipped.
-    const ask = root.querySelector('.ln-popup-ask') as HTMLElement;
-    let asking = false;
-    function close(how: string) {
-      if (asking) { emit('reason', { reason: 'skipped' }); hide('asked'); return; }
-      if (how === 'converted' || !ask) { hide(how); return; }
-      emit('dismissed', { how });
-      asking = true;
-      root!.classList.add('is-asking');
-      ask.hidden = false;
-      try { card.focus({ preventScroll: true }); } catch { /* old browser */ }
-    }
-
     function hide(how: string) {
-      asking = false;
-      root!.classList.remove('is-asking');
-      if (ask) ask.hidden = true;
       root!.classList.remove('is-in');
       root!.hidden = true;
       document.body.classList.remove('ln-popup-open');
       try { lastFocus?.focus?.({ preventScroll: true }); } catch { /* gone */ }
-      if (how !== 'converted' && how !== 'asked') emit('dismissed', { how });
+      if (how !== 'converted') emit('dismissed', { how });
     }
 
     root.addEventListener('click', (e) => {
-      const reason = (e.target as Element).closest('[data-reason]') as HTMLElement | null;
-      if (reason) { emit('reason', { reason: reason.dataset.reason || 'other' }); hide('asked'); return; }
       const btn = (e.target as Element).closest('[data-dismiss]') as HTMLElement | null;
-      if (btn) close(btn.dataset.dismiss || 'x');
+      if (btn) hide(btn.dataset.dismiss || 'x');
     });
     // "Book" opens the sitewide booking modal; that counts as reaching out.
     const book = root.querySelector('.ln-popup-book') as HTMLElement | null;
@@ -461,7 +396,7 @@ const waHref = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(copy
     });
     document.addEventListener('keydown', (e) => {
       if (root.hidden) return;
-      if (e.key === 'Escape') { close('esc'); return; }
+      if (e.key === 'Escape') { hide('esc'); return; }
       // Keep Tab inside the dialog while it's open.
       if (e.key === 'Tab') {
         const f = Array.from(card.querySelectorAll<HTMLElement>('a[href], button')).filter((el) => el.offsetParent !== null);
