@@ -205,6 +205,65 @@ const CALENDLY_FALLBACK = {
   },
 };
 
+const LEAD_UNSAVED = {
+  en: {
+    title: 'We could not save your details',
+    text: 'Try again, or send us a WhatsApp message.',
+    retry: 'Try again', wa: 'WhatsApp', saved: 'Your details are saved. Pick a time below.',
+    msg: (name: string, company: string) => `Hi Lenoo AI, I'm ${name} from ${company}. I'd like to book a free consultation.`,
+  },
+  ar: {
+    title: 'لم نتمكن من حفظ بياناتكم',
+    text: 'أعيدوا المحاولة، أو راسلونا على واتساب.',
+    retry: 'إعادة المحاولة', wa: 'واتساب', saved: 'تم حفظ بياناتكم. اختاروا موعداً بالأسفل.',
+    msg: (name: string, company: string) => `مرحباً Lenoo AI، أنا ${name} من ${company}. أريد حجز استشارة مجانية.`,
+  },
+};
+
+// Runs `save` (resolves true once the server has stored the lead). If it fails, a notice
+// above the calendar says so and offers a retry and WhatsApp; the calendar stays usable.
+// Shared by the modal and both /contact pages.
+let leadSaveRun = 0;
+async function saveLeadOrWarn(widget: HTMLElement | null, save: () => Promise<boolean>, who: { name: string; company: string }) {
+  const run = ++leadSaveRun;
+  widget?.parentElement?.querySelector('.lead-unsaved')?.remove();
+  if (await save() || !widget || run !== leadSaveRun) return;
+
+  const t = LEAD_UNSAVED[pageLang()];
+  const p = (text: string, cls = '') => {
+    const n = document.createElement('p');
+    n.className = cls;
+    n.textContent = text;
+    return n;
+  };
+  const box = document.createElement('div');
+  box.className = 'lead-unsaved';
+  box.setAttribute('role', 'alert');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'btn-primary';
+  retry.textContent = t.retry;
+  retry.addEventListener('click', async () => {
+    retry.disabled = true;
+    if (await save()) {
+      box.classList.add('is-saved');
+      box.replaceChildren(p(t.saved, 'lead-unsaved-title'));
+    } else {
+      retry.disabled = false;
+    }
+  });
+  const wa = document.createElement('a');
+  wa.href = `https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent(t.msg(who.name, who.company))}`;
+  wa.target = '_blank';
+  wa.rel = 'noopener';
+  wa.textContent = t.wa;
+  const actions = document.createElement('div');
+  actions.className = 'lead-unsaved-actions';
+  actions.append(retry, wa);
+  box.append(p(t.title, 'lead-unsaved-title'), p(t.text), actions);
+  widget.insertAdjacentElement('beforebegin', box);
+}
+
 function showCalendlyFallback(el: HTMLElement, prefill: CalendlyPrefill) {
   const t = CALENDLY_FALLBACK[pageLang()];
   const add = (tag: string, cls: string, text: string) => {
@@ -490,16 +549,23 @@ function continueToSchedule() {
       data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp },
     } }));
   };
-  sendLead()
-    .then((res) => {
-      if (res.ok) return onSaved();
-      if (res.status < 500) throw new Error(`submit-lead ${res.status}`);
-      return new Promise((r) => setTimeout(r, 2000)).then(sendLead).then((retry) => {
-        if (!retry.ok) throw new Error(`submit-lead ${retry.status}`);
-        onSaved();
-      });
-    })
-    .catch((err) => console.error('Lead was not saved', err));
+  const save = async () => {
+    try {
+      let res = await sendLead();
+      if (res.status >= 500) {
+        await new Promise((r) => setTimeout(r, 2000));
+        res = await sendLead();
+      }
+      if (!res.ok) throw new Error(`submit-lead ${res.status}`);
+    } catch (err) {
+      console.error('Lead was not saved', err);
+      return false;
+    }
+    onSaved();
+    return true;
+  };
+  const widget = document.querySelector<HTMLElement>('#modal .calendly-inline-widget');
+  saveLeadOrWarn(widget, save, { name: payload.full_name, company: payload.company_name });
   const summary = document.getElementById('modal-summary-text');
   // Each part isolated (<bdi>) so an Arabic name next to an email and +number
   // keeps a sane order on the RTL site.
@@ -509,7 +575,7 @@ function continueToSchedule() {
     return i ? [' · ', b] : [b];
   }));
   goToStep(2);
-  initCalendly(document.querySelector<HTMLElement>('#modal .calendly-inline-widget'), {
+  initCalendly(widget, {
     name: payload.full_name,
     email: payload.work_email,
     ...calendlyAnswers(payload.company_name, payload.main_challenge, payload.whatsapp),
@@ -592,6 +658,7 @@ declare global {
     goToStep: typeof goToStep;
     continueToSchedule: typeof continueToSchedule;
     initCalendly: typeof initCalendly;
+    saveLeadOrWarn: typeof saveLeadOrWarn;
     calendlyAnswers: typeof calendlyAnswers;
     toggleFaq: typeof toggleFaq;
   }
@@ -649,6 +716,7 @@ Object.assign(window, {
   goToStep,
   continueToSchedule,
   initCalendly,
+  saveLeadOrWarn,
   calendlyAnswers,
   toggleFaq,
 });

@@ -1,0 +1,15 @@
+---
+// An <img> for Pexels photos inside page content. Phones get the 800px file,
+// wider screens keep the one in `src`. The 228px in `sizes` is not the display width:
+// it makes every phone, up to 3.5x screens, settle on the 800px file, which is about
+// half the download and looks the same at that size.
+interface Props {
+  src: string;
+  alt: string;
+  [attr: string]: unknown;
+}
+const { src, alt, ...rest } = Astro.props;
+const at = (w: number) => src.replace(/([?&]w=)\d+/, `$1${w}`);
+---
+
+<img src={src} srcset={`${at(800)} 800w, ${at(1200)} 1200w`} sizes="(max-width: 768px) 228px, 1200px" alt={alt} {...rest} />

@@ -479,28 +479,31 @@ const contactLdJson = [
 
     // Calendly scheduling still proceeds if the CRM write fails, but the ad/GA
     // conversion only fires once the server has actually stored the lead.
-    let saved = false;
-    try {
-      const res = await fetch('/api/submit-lead', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      saved = res.ok;
-      if (!saved) console.error('Lead was not saved', res.status);
-    } catch (err) {
-      console.error('Lead was not saved', err);
-    }
-    if (saved) {
+    const save = async () => {
+      try {
+        const res = await fetch('/api/submit-lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`submit-lead ${res.status}`);
+      } catch (err) {
+        console.error('Lead was not saved', err);
+        return false;
+      }
       (window as unknown as { trackLead?: (n: string, p?: Record<string, string>) => void }).trackLead?.('lead_form_submit', { form: 'contact_page' });
       // First-party tracker (src/tracking/ln-track.js) records the lead with the
       // visit. Only after a successful save, like lead_form_submit.
       document.dispatchEvent(new CustomEvent('ln:lead', { detail: { form: 'contact_page', data: { name: payload.full_name, company: payload.company_name, email: payload.work_email, phone: payload.whatsapp, service: payload.industry } } }));
-    }
+      return true;
+    };
+    const widget = document.querySelector<HTMLElement>('#cf-step-2 .calendly-inline-widget');
+    // If the save fails, a notice above the calendar offers a retry and WhatsApp.
+    await window.saveLeadOrWarn(widget, save, { name: payload.full_name, company: payload.company_name });
     btn.disabled = false;
     contactStep(2);
     // Boot the calendar with what they already typed, so Calendly's form is filled in.
-    window.initCalendly(document.querySelector<HTMLElement>('#cf-step-2 .calendly-inline-widget'), {
+    window.initCalendly(widget, {
       name: payload.full_name,
       email: payload.work_email,
       ...window.calendlyAnswers(payload.company_name, payload.main_challenge, payload.whatsapp),
