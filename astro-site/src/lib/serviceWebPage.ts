@@ -3,7 +3,7 @@
  * from Package 4 (18 December 2026):
  * - a WebSite + WebPage JSON-LD graph with dates and speakable, which sits next
  *   to each page's own Organization/Service/FAQPage/BreadcrumbList nodes;
- * - the "Last updated" line shown as the first line of the page body.
+ * - the "Last updated" line shown in the hero, directly under the H1.
  *
  * Both read datePublished/dateModified from the page's JSON. When the page text
  * changes, update dateModified there and both follow.
