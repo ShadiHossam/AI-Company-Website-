@@ -4,7 +4,16 @@
  *
  * It only groups and wraps the blocks of the approved HTML. It never edits, adds
  * or drops a word: serviceSections.test.ts compares the text before and after.
- * Two blocks move to the end of the page, after the FAQ: References and the CTA.
+ *
+ * The layout follows what a block means, not only its tag:
+ * - steps:  things that happen in order, on a connected line
+ * - cards:  things you can buy or choose
+ * - defs:   rules, factors and requirements, as a plain list beside its heading
+ * - tables: full width, with the paragraph that explains them attached below
+ * PAGES holds the choices a tag cannot tell us, per page and section.
+ *
+ * References and the CTA move to the end of the page, after the FAQ, and a few
+ * interactive blocks move to the section that covers the same subject.
  */
 export interface ServicePhoto {
   src: string;
@@ -54,50 +63,132 @@ export function topLevelBlocks(html: string): Block[] {
   return blocks;
 }
 
-const isP = (b: Block) => b.tag === 'p';
-const isList = (b: Block) => b.tag === 'ul' || b.tag === 'ol';
-const isIx = (b: Block) => b.cls.split(' ').includes('leno-ix');
-const join = (bs: Block[]) => bs.map((b) => b.html).join('\n');
+type ListKind = 'steps' | 'cards';
 
-function listItems(html: string): string[] {
-  return html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? [];
+interface PagePlan {
+  /** Lists that are steps or cards. Every other list is a plain "defs" list. */
+  lists: Record<string, ListKind>;
+  /** Interactive block id -> id of the section that covers the same subject. */
+  move?: Record<string, string>;
 }
+
+/** Keyed by the page path (the `canonical` field without the domain). */
+const PAGES: Record<string, PagePlan> = {
+  '/pricing/ai-automation-cost': {
+    lists: { 'sec-5': 'cards', 'sec-7': 'steps' },
+    move: { 'ix-compare-ai-automation-quotes': 'sec-6' },
+  },
+  '/services/ai-automation': { lists: { 'sec-3': 'steps', 'sec-5': 'steps' } },
+  '/services/ai-automation/dubai': { lists: { 'sec-5': 'steps', 'sec-6': 'steps' } },
+  '/services/ai-chatbot-development': { lists: { 'sec-4': 'cards', 'sec-9': 'steps' } },
+  '/services/ai-strategy': { lists: { 'sec-1': 'cards', 'sec-3': 'cards', 'sec-4': 'steps' } },
+  '/services/arabic-ai/chatbots': {
+    lists: { 'sec-2': 'cards', 'sec-4': 'steps' },
+    move: { 'ix-arabic-chatbot-testing': 'sec-4' },
+  },
+  '/services/custom-ai-development': {
+    lists: { 'sec-1': 'cards', 'sec-4': 'cards', 'sec-6': 'steps' },
+    move: { 'ix-choose-ai-development-company': 'sec-5' },
+  },
+  '/services/whatsapp-ai-automation': {
+    lists: { 'sec-1': 'cards', 'sec-2': 'cards', 'sec-4': 'steps' },
+    move: { 'ix-whatsapp-conversation-flow': 'sec-4' },
+  },
+  '/services/whatsapp-ai-automation/business-api': { lists: { 'sec-7': 'cards', 'sec-8': 'steps' } },
+};
+
+const isP = (b?: Block) => b?.tag === 'p';
+const isList = (b?: Block) => b?.tag === 'ul' || b?.tag === 'ol';
+const isIx = (b?: Block) => !!b && b.cls.split(' ').includes('leno-ix');
+const isTable = (b?: Block) => b?.cls === 'leno-scroll';
+const isButtons = (b?: Block) => b?.cls === 'leno-btnbox';
+const join = (bs: Block[]) => bs.map((b) => b.html).join('\n');
+const idOf = (b: Block) => /\bid="([^"]*)"/.exec(b.html)?.[1] ?? '';
 
 /** Adds the layout classes to a list; its items stay as they are. */
-function renderList(b: Block): string {
-  const items = listItems(b.html);
+function renderList(b: Block, kind?: ListKind): string {
+  const items = b.html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? [];
   const titled = items.length > 0 && items.every((li) => /^<li\b[^>]*>\s*<strong>/.test(li));
   const tips = titled && items.every((li) => /<strong>(Tip|Warning):<\/strong>/.test(li));
-  let kind = 'svc-rows';
+  let cls: string = kind ?? (titled ? 'defs' : 'rows');
   let html = b.html;
   if (tips) {
-    kind = 'svc-tips';
+    cls = 'tips';
     html = html.replace(/<li>(\s*<strong>Warning:)/g, '<li class="is-warning">$1');
-  } else if (titled) {
-    kind = 'svc-cards';
   }
-  return html.replace(/^<(ul|ol)\b/, `<$1 class="${kind} svc-n${items.length}"`);
+  return html.replace(/^<(ul|ol)\b/, `<$1 class="svc-${cls} svc-n${items.length}"`);
 }
 
-function renderBlock(b: Block): string {
-  if (isList(b)) return renderList(b);
-  if (isP(b)) return `<div class="svc-text">${b.html}</div>`;
-  return b.html;
+/** Text on the start side, what it introduces beside it, what comments on it under the text. */
+function rail(text: string, main: string, note: string): string {
+  return `<div class="svc-rail"><div class="svc-rail-text">${text}</div><div class="svc-rail-main">${main}</div>${
+    note && `<div class="svc-rail-note">${note}</div>`
+  }</div>`;
 }
 
-/** Body blocks in order; neighbouring paragraphs share one text column. */
-function renderBody(blocks: Block[]): string {
+/** Paragraphs and buttons that directly follow a block. */
+function takeNote(blocks: Block[], from: number): Block[] {
+  const note: Block[] = [];
+  let i = from;
+  while (isP(blocks[i])) note.push(blocks[i++]);
+  // A paragraph that introduces the next list, table or tool belongs to that block.
+  if (blocks[i] && !isButtons(blocks[i])) while (note.length && /:\s*<\/p>$/.test(note[note.length - 1].html)) note.pop();
+  if (note.length === i - from && isButtons(blocks[i])) note.push(blocks[i]);
+  return note;
+}
+
+/** Lays out blocks in order. `opening` is the section heading that starts the first row. */
+function renderFlow(blocks: Block[], kind: ListKind | undefined, opening = ''): string {
   const out: string[] = [];
-  for (let i = 0; i < blocks.length; i += 1) {
-    if (!isP(blocks[i])) {
-      out.push(renderBlock(blocks[i]));
-      continue;
+  let i = 0;
+  let head = opening;
+  while (i < blocks.length || head) {
+    const text: Block[] = [];
+    while (isP(blocks[i])) text.push(blocks[i++]);
+    // Buttons after plain text stay under that text.
+    if (head && text.length > 0 && isButtons(blocks[i])) text.push(blocks[i++]);
+    const main = blocks[i];
+    const top = head
+      ? `<div class="svc-top"><div>${head}</div><div>${join(text)}</div></div>`
+      : text.length > 0 && `<div class="svc-note">${join(text)}</div>`;
+
+    if (!main) {
+      if (top) out.push(top);
+      break;
     }
-    const run = [blocks[i]];
-    while (i + 1 < blocks.length && isP(blocks[i + 1])) run.push(blocks[(i += 1)]);
-    out.push(`<div class="svc-text">${join(run)}</div>`);
+    i += 1;
+    if (isButtons(main)) {
+      if (top) out.push(top);
+      out.push(main.html);
+    } else if (isIx(main) || (isList(main) && !kind)) {
+      const note = takeNote(blocks, i);
+      i += note.length;
+      const html = isList(main) ? renderList(main) : main.html;
+      // A checklist followed by the same points as a list: list beside it, under the text.
+      if (isIx(main) && note.length === 0 && isList(blocks[i]) && !kind && (head || text.length > 0)) {
+        out.push(rail(`${head}\n${join(text)}`, html, renderList(blocks[i])));
+        i += 1;
+        head = '';
+        continue;
+      }
+      // "...these three:" must lead into its list, so what comments on the list goes under the list.
+      const leadsIn = /:\s*<\/p>$/.test(text[text.length - 1]?.html ?? '');
+      if (head || text.length > 0) {
+        const under = leadsIn && note.length > 0 ? `<div class="svc-note">${join(note)}</div>` : '';
+        out.push(rail(`${head}\n${join(text)}`, `${html}${under}`, leadsIn ? '' : join(note)));
+      }
+      else out.push(html, note.length > 0 ? `<div class="svc-note">${join(note)}</div>` : '');
+    } else {
+      const note = takeNote(blocks, i);
+      i += note.length;
+      if (top) out.push(top);
+      const html = isList(main) ? renderList(main, kind) : main.html;
+      const foot = note.length > 0 ? `<div class="svc-note">${join(note)}</div>` : '';
+      out.push(isTable(main) ? `<div class="svc-figure">${html}${foot}</div>` : `${html}\n${foot}`);
+    }
+    head = '';
   }
-  return out.join('\n');
+  return out.filter(Boolean).join('\n');
 }
 
 interface Group {
@@ -105,26 +196,41 @@ interface Group {
   blocks: Block[];
 }
 
-/** h3 groups: short text ones become a card grid, the rest become split panels. */
+/** Sub-headed parts: services as cards, short parts side by side, tools and wide tables in full rows. */
 function renderGroups(groups: Group[]): string {
-  const textOnly = groups.length > 1 && groups.every((g) => g.blocks.every(isP));
-  if (textOnly) {
+  if (groups.length > 2 && groups.every((g) => g.blocks.every(isP))) {
     const cards = groups.map((g) => `<div class="svc-card">${g.heading.html}\n${join(g.blocks)}</div>`).join('\n');
     return `<div class="svc-cards svc-n${groups.length}">${cards}</div>`;
   }
-  return groups
-    .map((g) => {
-      const at = g.blocks.findIndex((b) => !isP(b));
-      const lead = at === -1 ? [] : g.blocks.slice(0, at);
-      const rest = at === -1 ? g.blocks : g.blocks.slice(at);
-      return `<div class="svc-panel"><div class="svc-panel-head">${g.heading.html}\n${join(lead)}</div><div class="svc-panel-body">${rest
-        .map((b) => (isList(b) ? renderList(b) : b.html))
-        .join('\n')}</div></div>`;
-    })
-    .join('\n');
+  const wide = (g: Group) => g.blocks.some((b) => isIx(b) || (isTable(b) && (b.html.match(/<th\b/g) ?? []).length > 2));
+  const out: string[] = [];
+  let pair: Group[] = [];
+  const flush = () => {
+    if (pair.length === 1) out.push(`<div class="svc-part">${renderPart(pair[0])}</div>`);
+    else if (pair.length > 1) {
+      out.push(
+        `<div class="svc-parts svc-n${pair.length}">${pair
+          .map((g) => `<div>${g.heading.html}\n${g.blocks.map((b) => (isList(b) ? renderList(b) : b.html)).join('\n')}</div>`)
+          .join('\n')}</div>`,
+      );
+    }
+    pair = [];
+  };
+  for (const g of groups) {
+    if (wide(g)) {
+      flush();
+      out.push(`<div class="svc-part">${renderPart(g)}</div>`);
+    } else pair.push(g);
+  }
+  flush();
+  return out.join('\n');
 }
 
-function renderSection(h2: Block, blocks: Block[], photo?: ServicePhoto): string {
+function renderPart(g: Group): string {
+  return renderFlow(g.blocks, undefined, g.heading.html);
+}
+
+function renderSection(h2: Block, blocks: Block[], kind?: ListKind, photo?: ServicePhoto): string {
   const firstH3 = blocks.findIndex((b) => b.tag === 'h3');
   const own = firstH3 === -1 ? blocks : blocks.slice(0, firstH3);
   const groups: Group[] = [];
@@ -134,54 +240,55 @@ function renderSection(h2: Block, blocks: Block[], photo?: ServicePhoto): string
       if (b.tag === 'h3') groups.push({ heading: b, blocks: [] });
       else groups[groups.length - 1].blocks.push(b);
     }
-    // Button rows and tables that close the section belong to the section, not to
-    // the last card, together with the paragraph that introduces them.
-    const last = groups[groups.length - 1];
-    const cardLike = groups.length > 2;
-    let cut = last.blocks.length;
-    if (cardLike) cut = Math.min(1, cut);
-    else while (cut > 1 && last.blocks[cut - 1].cls === 'leno-btnbox') cut -= 1;
-    tail = last.blocks.splice(cut);
+    // What closes the section belongs to the section, not to its last part.
+    const last = groups[groups.length - 1].blocks;
+    if (groups.length > 2 && groups.slice(0, -1).every((g) => g.blocks.every(isP))) tail = last.splice(1);
+    else if (isButtons(last[last.length - 1])) tail = last.splice(-1);
   }
 
-  const firstOther = own.findIndex((b) => !isP(b));
-  const lead = firstOther === -1 ? own : own.slice(0, firstOther);
-  let rest = firstOther === -1 ? [] : own.slice(firstOther);
-
-  let head: string;
+  const parts: string[] = [];
   if (photo) {
+    const lead: Block[] = [];
+    while (isP(own[lead.length])) lead.push(own[lead.length]);
     const src = photo.src.replace(/&/g, '&amp;');
-    head = `<div class="svc-split"><div>${h2.html}\n${join(lead)}</div><div class="svc-photo"><img src="${src}" alt="${photo.alt}" width="900" height="675" loading="lazy" decoding="async"/></div></div>`;
-  } else if (rest.length > 0 && isIx(rest[0])) {
-    head = `<div class="svc-split"><div>${h2.html}\n${join(lead)}</div>${rest[0].html}</div>`;
-    rest = rest.slice(1);
-  } else if (lead.length > 1 || (rest.length === 0 && groups.length === 0)) {
-    head = `<div class="svc-split svc-split-text"><div>${h2.html}</div><div>${join(lead)}</div></div>`;
+    parts.push(
+      `<div class="svc-photo-row"><div>${h2.html}\n${join(lead)}</div><div class="svc-photo"><img src="${src}" alt="${photo.alt}" width="900" height="675" loading="lazy" decoding="async"/></div></div>`,
+      renderFlow(own.slice(lead.length), kind),
+    );
   } else {
-    head = `<div class="svc-head">${h2.html}\n${join(lead)}</div>`;
+    parts.push(renderFlow(own, kind, h2.html));
   }
-
-  return [head, renderBody(rest), renderGroups(groups), renderBody(tail)].filter(Boolean).join('\n');
+  parts.push(renderGroups(groups), renderFlow(tail, kind));
+  return parts.filter(Boolean).join('\n');
 }
 
 const wrap = (inner: string, cls = '') =>
   `<section class="svc-section${cls ? ` ${cls}` : ''}"><div class="container">${inner}</div></section>`;
 
-export function layoutServiceBody(html: string, photo?: ServicePhoto): ServiceLayout {
-  const blocks = topLevelBlocks(html);
+export function layoutServiceBody(html: string, path: string, photo?: ServicePhoto): ServiceLayout {
+  const plan = PAGES[path] ?? { lists: {} };
   const intro: Block[] = [];
-  const sections: { h2: Block; blocks: Block[] }[] = [];
+  const sections: { id: string; h2: Block; blocks: Block[] }[] = [];
   let cta = '';
-  for (const b of blocks) {
+  for (const b of topLevelBlocks(html)) {
     if (b.cls === 'leno-cta') cta = b.html;
-    else if (b.tag === 'h2') sections.push({ h2: b, blocks: [] });
+    else if (b.tag === 'h2') sections.push({ id: idOf(b), h2: b, blocks: [] });
     else if (sections.length === 0) intro.push(b);
     else sections[sections.length - 1].blocks.push(b);
   }
 
+  for (const [ix, to] of Object.entries(plan.move ?? {})) {
+    const from = sections.find((s) => s.blocks.some((b) => isIx(b) && idOf(b) === ix));
+    const target = sections.find((s) => s.id === to);
+    if (!from || !target) continue;
+    const [block] = from.blocks.splice(from.blocks.findIndex((b) => idOf(b) === ix), 1);
+    const at = target.blocks.findIndex((b) => !isP(b));
+    target.blocks.splice(at === -1 ? target.blocks.length : at, 0, block);
+  }
+
   const media = intro.filter((b) => isIx(b) || b.tag === 'img');
   const copy = intro.filter((b) => !media.includes(b));
-  const out = [wrap(`<div class="svc-split svc-intro"><div>${join(copy)}</div><div>${join(media)}</div></div>`)];
+  const out = [wrap(rail(join(copy), join(media), ''), 'svc-intro')];
 
   let references = '';
   let shown = 0;
@@ -190,7 +297,9 @@ export function layoutServiceBody(html: string, photo?: ServicePhoto): ServiceLa
       references = `<section class="svc-section svc-refs"><div class="container">${s.h2.html}\n${join(s.blocks)}</div></section>`;
       continue;
     }
-    out.push(wrap(renderSection(s.h2, s.blocks, shown === 0 ? photo : undefined), shown % 2 === 0 ? 'is-soft' : ''));
+    out.push(
+      wrap(renderSection(s.h2, s.blocks, plan.lists[s.id], shown === 0 ? photo : undefined), shown % 2 === 0 ? 'is-soft' : ''),
+    );
     shown += 1;
   }
 
