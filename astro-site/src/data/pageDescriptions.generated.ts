@@ -913,8 +913,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "Lenoo AI designs and builds Zapier automations for UAE businesses, connecting your existing tools and adding an AI layer where simple triggers fall short."
   },
   "/services/ai-chatbot-development": {
-    "title": "AI Chatbot Development in the UAE: Buyer's Guide",
-    "description": "AI chatbot development in the UAE: what a real build costs, the six types businesses actually buy, and how to evaluate a development partner before you sign."
+    "title": "AI Chatbot Dubai | Development & Costs",
+    "description": "AI chatbot Dubai companies can own: Lenoo AI builds chatbots for websites and WhatsApp, connected to your CRM, with testing and 90-day support."
   },
   "/services/ai-compliance-uae": {
     "title": "UAE AI Compliance: PDPL, Data Residency & Deployment Rules",
@@ -933,8 +933,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "We fine-tune foundation models on your data so your AI knows your business and delivers consistent outputs at scale. A Dubai AI agency for UAE companies."
   },
   "/services/ai-strategy": {
-    "title": "AI Strategy Consulting in the UAE: ROI-First Roadmap",
-    "description": "Not sure where to start with AI? We're a Dubai AI agency that maps your roadmap, calculates ROI, and delivers a clear 12-month plan for your UAE business."
+    "title": "AI Consulting Dubai | AI Strategy Services",
+    "description": "AI consulting Dubai: Lenoo AI reviews your workflows and data, ranks where AI pays back, and hands you a 12-month roadmap your team owns."
   },
   "/services/ai-strategy/data-readiness": {
     "title": "Is Your Data Ready for AI? Readiness Audit for UAE SMEs",
@@ -1005,8 +1005,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "WhatsApp automation UAE: Lenoo AI builds AI replies, bookings and WhatsApp CRM sync on the official API, with opt-in and human handoff built in."
   },
   "/services/whatsapp-ai-automation/business-api": {
-    "title": "WhatsApp Business API in the UAE: Setup, Costs, Approval",
-    "description": "WhatsApp Business API in the UAE: the approval process step by step, why applications get rejected, real costs, and how to choose a BSP."
+    "title": "WhatsApp Business API UAE | Setup & Costs",
+    "description": "WhatsApp Business API UAE setup by Lenoo AI: account, number, verification and templates, how Meta charges per message, and CRM or chatbot links."
   },
   "/terms": {
     "title": "Terms & Conditions",

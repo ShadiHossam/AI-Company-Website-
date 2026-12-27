@@ -243,12 +243,12 @@ const LASTMOD: Record<string, string> = {
   '/services/ai-automation/tools/uipath':                 '2026-08-29T15:04:47+00:00',
   '/services/ai-automation/tools/workato':                '2026-08-29T11:11:13+00:00',
   '/services/ai-automation/tools/zapier':                 '2026-08-29T15:04:47+00:00',
-  '/services/ai-chatbot-development':                     '2026-08-31T18:33:27+00:00',
+  '/services/ai-chatbot-development':                     '2026-12-27T12:00:00+00:00',
   '/services/ai-compliance-uae':                          '2026-08-31T18:33:27+00:00',
   '/services/ai-integration':                             '2026-07-19T12:51:47+00:00',
   '/services/ai-maintenance':                             '2026-08-31T18:33:27+00:00',
   '/services/ai-model-finetuning':                        '2026-07-19T12:51:47+00:00',
-  '/services/ai-strategy':                                '2026-07-19T06:21:05+00:00',
+  '/services/ai-strategy':                                '2026-12-27T12:00:00+00:00',
   '/services/ai-strategy/data-readiness':                 '2026-08-31T18:33:27+00:00',
   '/services/ai-training':                                '2026-07-19T06:21:05+00:00',
   '/services/arabic-ai':                                  '2026-08-31T18:33:27+00:00',
@@ -266,7 +266,7 @@ const LASTMOD: Record<string, string> = {
   '/services/vibe-coding/tools':                          '2026-08-02T21:35:53+00:00',
   '/services/vibe-coding/vs-traditional-coding':          '2026-08-15T10:59:32+00:00',
   '/services/whatsapp-ai-automation':                     '2026-08-31T18:33:27+00:00',
-  '/services/whatsapp-ai-automation/business-api':        '2026-08-31T18:33:27+00:00',
+  '/services/whatsapp-ai-automation/business-api':        '2026-12-27T12:00:00+00:00',
   '/terms':                                               '2026-08-23T07:01:18+00:00',
 };
 
