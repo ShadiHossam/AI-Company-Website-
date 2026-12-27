@@ -2,7 +2,9 @@
 import { getRelatedLinks, isPageLive } from '../lib/internalLinks';
 import { INDUSTRY_SERVICE_RELATIONS, TOPIC_CLUSTERS } from '../data/pageRelations';
 import { PAGE_LABELS_AR } from '../data/pageLabelsAr';
+import { PAGE_PHOTOS } from '../data/pagePhotos.generated';
 import { isReleased } from '../lib/arRollout';
+import { photoSrcset } from '../lib/photoSrcset';
 
 interface Props {
   /** The page's own path, with the /ar prefix on Arabic pages. */
@@ -19,19 +21,17 @@ const live = result ? result.links.filter((link) => isPageLive(link.path)) : [];
 const links = ar
   ? live
       .filter((link) => PAGE_LABELS_AR[link.path] && isReleased(`/ar${link.path}`))
-      .map((link) => ({ path: `/ar${link.path}`, label: PAGE_LABELS_AR[link.path] }))
-  : live;
+      .map((link) => ({ path: `/ar${link.path}`, label: PAGE_LABELS_AR[link.path], photo: PAGE_PHOTOS[link.path] }))
+  : live.map((link) => ({ ...link, photo: PAGE_PHOTOS[link.path] }));
 const kind =
   result?.heading === 'Related Industries' ? 'Industry' : result?.heading === 'More on This Topic' ? 'Guide' : 'Service';
 const T = ar
   ? {
       eyebrow: 'تابعوا القراءة',
       heading: { Service: 'خدمات ذات صلة', Industry: 'قطاعات ذات صلة', Guide: 'المزيد حول هذا الموضوع' }[kind],
-      kind: { Service: 'خدمة', Industry: 'قطاع', Guide: 'دليل' }[kind],
       explore: 'اقرأوا المزيد', prev: 'السابق', next: 'التالي',
     }
-  : { eyebrow: 'Keep exploring', heading: result?.heading, kind, explore: 'Explore', prev: 'Previous', next: 'Next' };
-const num = (n: number) => (ar ? n.toLocaleString('ar-AE', { minimumIntegerDigits: 2 }) : String(n).padStart(2, '0'));
+  : { eyebrow: 'Keep exploring', heading: result?.heading, explore: 'Explore', prev: 'Previous', next: 'Next' };
 ---
 {result && links.length > 0 && (
   <section class="section related-pages" aria-labelledby="related-pages-heading">
@@ -50,11 +50,20 @@ const num = (n: number) => (ar ? n.toLocaleString('ar-AE', { minimumIntegerDigit
           </button>
         </div>
       </div>
-      <div class="related-track" data-related-track>
-        {links.map((link, i) => (
+      <div class:list={["related-track", links.length < 3 && `related-n${links.length}`]} data-related-track>
+        {links.map((link) => (
           <a href={link.path} class="related-card">
-            <span class="related-card-num" aria-hidden="true">{num(i + 1)}</span>
-            <span class="related-card-kind">{T.kind}</span>
+            {link.photo && (
+              <span class="related-card-photo">
+                <img
+                  src={photoSrcset(link.photo.src, [800])?.split(' ')[0] ?? link.photo.src}
+                  srcset={photoSrcset(link.photo.src, [400, 640, 800, 1200])}
+                  sizes="(max-width: 600px) 80vw, (max-width: 900px) 46vw, 600px"
+                  alt="" width="800" height="450" loading="lazy" decoding="async"
+                  style={link.photo.position && `object-position: ${link.photo.position}`}
+                />
+              </span>
+            )}
             <span class="related-card-title">{link.label}</span>
             <span class="related-card-cta">
               {T.explore}
@@ -124,47 +133,39 @@ const num = (n: number) => (ar ? n.toLocaleString('ar-AE', { minimumIntegerDigit
     scrollbar-width: none;
   }
   .related-track::-webkit-scrollbar { display: none; }
+  /* One or two cards fill the row instead of leaving it half empty */
+  .related-n2 { grid-auto-columns: calc((100% - 1rem) / 2); }
+  .related-n2 .related-card-photo { aspect-ratio: 2 / 1; }
+  .related-n1 { grid-auto-columns: minmax(0, 640px); }
 
   .related-card {
     scroll-snap-align: start;
     position: relative; overflow: hidden;
-    display: flex; flex-direction: column; gap: 0.5rem;
-    min-height: 180px; padding: 1.5rem;
+    display: flex; flex-direction: column;
     border-radius: 20px;
-    background: linear-gradient(160deg, #ffffff 0%, #f1f8fa 100%);
+    background: #fff;
     border: 1px solid rgba(0,104,117,0.14);
     box-shadow: 0 2px 6px rgba(0,37,59,0.04);
     color: #00253b; text-decoration: none;
     transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
   }
-  .related-card::before {
-    content: ''; position: absolute; inset: 0 0 auto 0; height: 4px;
-    background: linear-gradient(90deg, #006875, #00e3fd);
-    transform: scaleX(0); transform-origin: left; transition: transform 0.3s;
-  }
   .related-card:hover { transform: translateY(-4px); border-color: rgba(0,104,117,0.35); box-shadow: 0 18px 36px -14px rgba(0,37,59,0.25); }
-  .related-card:hover::before { transform: scaleX(1); }
   .related-card:focus-visible { outline: 2px solid #006875; outline-offset: 3px; }
 
-  .related-card-num { position: absolute; top: 1rem; right: 1.25rem; font-size: 2.5rem; font-weight: 800; line-height: 1; color: rgba(0,104,117,0.10); }
-  :global(body.rtl) .related-card-num { right: auto; left: 1.25rem; }
-  .related-card-kind {
-    align-self: flex-start; font-size: 0.75rem; font-weight: 700;
-    color: #006875; background: rgba(0,104,117,0.08);
-    border-radius: 999px; padding: 0.25rem 0.625rem;
-  }
-  .related-card-title { font-size: 1.1875rem; font-weight: 800; line-height: 1.3; margin-top: 0.25rem; }
+  .related-card-photo { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #d9e7ea; }
+  .related-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+  .related-card:hover .related-card-photo img { transform: scale(1.04); }
+  .related-card-title { font-size: 1.1875rem; font-weight: 800; line-height: 1.3; padding: 1.25rem 1.5rem 0.75rem; }
   .related-card-cta {
-    margin-top: auto; display: inline-flex; align-items: center; gap: 0.375rem;
+    margin-top: auto; padding: 0 1.5rem 1.375rem; display: inline-flex; align-items: center; gap: 0.375rem;
     font-size: 0.875rem; font-weight: 700; color: #006875;
   }
   .related-card-cta svg { transition: transform 0.2s; }
   .related-card:hover .related-card-cta svg { transform: translateX(4px); }
   :global(body.rtl) .related-card-cta svg { transform: scaleX(-1); }
   :global(body.rtl) .related-card:hover .related-card-cta svg { transform: scaleX(-1) translateX(4px); }
-  :global(body.rtl) .related-card::before { transform-origin: right; }
   :global(body.rtl) .related-eyebrow { letter-spacing: 0; }
 
   @media (max-width: 900px) { .related-track { grid-auto-columns: minmax(240px, 46%); } }
-  @media (max-width: 600px) { .related-track { grid-auto-columns: 80%; } .related-card { min-height: 150px; padding: 1.25rem; } .related-track:has(> :only-child) { grid-auto-columns: 100%; } .related-pages { padding: 3rem 0 3.5rem; } }
+  @media (max-width: 600px) { .related-track { grid-auto-columns: 80%; } .related-track:has(> :only-child) { grid-auto-columns: 100%; } .related-pages { padding: 3rem 0 3.5rem; } }
 </style>

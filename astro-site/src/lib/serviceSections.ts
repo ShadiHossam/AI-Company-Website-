@@ -8,7 +8,8 @@
  * The layout follows what a block means, not only its tag:
  * - steps:  things that happen in order, on a connected line
  * - cards:  things you can buy or choose
- * - defs:   rules, factors and requirements, as a plain list beside its heading
+ * - info:   rules, factors and requirements, in tinted boxes under their heading
+ * - defs:   the same, as ruled rows, in the narrow column beside a checklist
  * - tables: full width, with the paragraph that explains them attached below
  * PAGES holds the choices a tag cannot tell us, per page and section.
  *
@@ -63,10 +64,10 @@ export function topLevelBlocks(html: string): Block[] {
   return blocks;
 }
 
-type ListKind = 'steps' | 'cards';
+type ListKind = 'steps' | 'cards' | 'defs';
 
 interface PagePlan {
-  /** Lists that are steps or cards. Every other list is a plain "defs" list. */
+  /** Lists that are steps or cards. Every other titled list is "info". */
   lists: Record<string, ListKind>;
   /** Interactive block id -> id of the section that covers the same subject. */
   move?: Record<string, string>;
@@ -110,7 +111,7 @@ function renderList(b: Block, kind?: ListKind): string {
   const items = b.html.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) ?? [];
   const titled = items.length > 0 && items.every((li) => /^<li\b[^>]*>\s*<strong>/.test(li));
   const tips = titled && items.every((li) => /<strong>(Tip|Warning):<\/strong>/.test(li));
-  let cls: string = kind ?? (titled ? 'defs' : 'rows');
+  let cls: string = !titled && kind !== 'steps' ? 'rows' : (kind ?? 'info');
   let html = b.html;
   if (tips) {
     cls = 'tips';
@@ -160,24 +161,18 @@ function renderFlow(blocks: Block[], kind: ListKind | undefined, opening = ''): 
     if (isButtons(main)) {
       if (top) out.push(top);
       out.push(main.html);
-    } else if (isIx(main) || (isList(main) && !kind)) {
+    } else if (isIx(main)) {
       const note = takeNote(blocks, i);
       i += note.length;
-      const html = isList(main) ? renderList(main) : main.html;
       // A checklist followed by the same points as a list: list beside it, under the text.
-      if (isIx(main) && note.length === 0 && isList(blocks[i]) && !kind && (head || text.length > 0)) {
-        out.push(rail(`${head}\n${join(text)}`, html, renderList(blocks[i])));
+      if (note.length === 0 && isList(blocks[i]) && !kind && (head || text.length > 0)) {
+        out.push(rail(`${head}\n${join(text)}`, main.html, renderList(blocks[i], 'defs')));
         i += 1;
         head = '';
         continue;
       }
-      // "...these three:" must lead into its list, so what comments on the list goes under the list.
-      const leadsIn = /:\s*<\/p>$/.test(text[text.length - 1]?.html ?? '');
-      if (head || text.length > 0) {
-        const under = leadsIn && note.length > 0 ? `<div class="svc-note">${join(note)}</div>` : '';
-        out.push(rail(`${head}\n${join(text)}`, `${html}${under}`, leadsIn ? '' : join(note)));
-      }
-      else out.push(html, note.length > 0 ? `<div class="svc-note">${join(note)}</div>` : '');
+      if (head || text.length > 0) out.push(rail(`${head}\n${join(text)}`, main.html, join(note)));
+      else out.push(main.html, note.length > 0 ? `<div class="svc-note">${join(note)}</div>` : '');
     } else {
       const note = takeNote(blocks, i);
       i += note.length;
@@ -196,34 +191,13 @@ interface Group {
   blocks: Block[];
 }
 
-/** Sub-headed parts: services as cards, short parts side by side, tools and wide tables in full rows. */
+/** Sub-headed parts: services as cards, anything else one part after the other. */
 function renderGroups(groups: Group[]): string {
   if (groups.length > 2 && groups.every((g) => g.blocks.every(isP))) {
     const cards = groups.map((g) => `<div class="svc-card">${g.heading.html}\n${join(g.blocks)}</div>`).join('\n');
     return `<div class="svc-cards svc-n${groups.length}">${cards}</div>`;
   }
-  const wide = (g: Group) => g.blocks.some((b) => isIx(b) || (isTable(b) && (b.html.match(/<th\b/g) ?? []).length > 2));
-  const out: string[] = [];
-  let pair: Group[] = [];
-  const flush = () => {
-    if (pair.length === 1) out.push(`<div class="svc-part">${renderPart(pair[0])}</div>`);
-    else if (pair.length > 1) {
-      out.push(
-        `<div class="svc-parts svc-n${pair.length}">${pair
-          .map((g) => `<div>${g.heading.html}\n${g.blocks.map((b) => (isList(b) ? renderList(b) : b.html)).join('\n')}</div>`)
-          .join('\n')}</div>`,
-      );
-    }
-    pair = [];
-  };
-  for (const g of groups) {
-    if (wide(g)) {
-      flush();
-      out.push(`<div class="svc-part">${renderPart(g)}</div>`);
-    } else pair.push(g);
-  }
-  flush();
-  return out.join('\n');
+  return groups.map((g) => `<div class="svc-part">${renderPart(g)}</div>`).join('\n');
 }
 
 function renderPart(g: Group): string {
@@ -298,7 +272,11 @@ export function layoutServiceBody(html: string, path: string, photo?: ServicePho
       continue;
     }
     out.push(
-      wrap(renderSection(s.h2, s.blocks, plan.lists[s.id], shown === 0 ? photo : undefined), shown % 2 === 0 ? 'is-soft' : ''),
+      wrap(
+        renderSection(s.h2, s.blocks, plan.lists[s.id], shown === 0 ? photo : undefined),
+        // Copy that says "Select a stage" needs something to select; every other block shows all its text.
+        [shown % 2 === 0 && 'is-soft', /\bSelect (a|the)\b/.test(join(s.blocks)) && 'has-select'].filter(Boolean).join(' '),
+      ),
     );
     shown += 1;
   }
