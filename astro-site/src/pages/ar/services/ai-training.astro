@@ -2,37 +2,13 @@
 export const prerender = false;
 import ArBaseLayout from "../../../layouts/ArBaseLayout.astro";
 import FaqAccordion from "../../../components/FaqAccordion.astro";
-import { getSupabaseAdmin } from "../../../lib/supabase";
 import PageHero from '../../../components/PageHero.astro';
+import ServiceContent from '../../../components/ServiceContent.astro';
+import pageContent from '../../../data/service-content/ar-ai-training.json';
+import extraSchema from '../../../data/service-content/ar-ai-training-extra.json';
 
-// أسئلة شائعة احتياطية
-const fallbackFaqs = [
-  { question: "كم شخصاً يمكنه حضور ورشة واحدة؟", answer: "ورشة أسس الذكاء الاصطناعي تتسع لعشرين مشاركاً كحد أقصى. للفرق الأكبر، ننظّم عدة جلسات. البرامج العملية (تدريب المستخدمين المتقدمين) محدودة باثني عشر مشاركاً للحفاظ على الجودة، وننظّم دفعات إضافية للفرق الأكبر." },
-  { question: "هل يحتاج المشاركون لمعرفة سابقة بالذكاء الاصطناعي؟", answer: "لا. ورشة أسس الذكاء الاصطناعي مصممة للمبتدئين تماماً. نُجري تقييماً قبل التدريب حتى نبدأ دائماً من المستوى المناسب لفريقكم. لا تحتاجون لمعرفة أي شيء عن الذكاء الاصطناعي مسبقاً." },
-  { question: "هل يمكن الحصول على المواد باللغة التي نفضّلها؟", answer: "نعم. كل المواد قابلة للتخصيص بالكامل حسب اللغة. نقدّم التدريب بالعربية أو الإنجليزية أو بكلتيهما، ويمكننا استيعاب لغات أخرى عند الطلب. نؤكد لغة التقديم خلال مكالمة الانطلاق." },
-  { question: "هل يمكن الجمع بين التدريب وتطوير نظام ذكاء اصطناعي؟", answer: "نعم، وهذا هو النهج الذي نوصي به. عندما نبني لكم نظام ذكاء اصطناعي مخصصاً، يكون تدريب الفريق مشمولاً في باقتي النظام الأساسي والتحوّل الشامل. هذا يضمن تبنّياً عالياً من اليوم الأول." },
-  { question: "كيف تقيسون نجاح التدريب؟", answer: "نُجري تقييماً بعد التدريب لمقارنة مستوى الثقة والقدرة على استخدام الذكاء الاصطناعي قبل التدريب وبعده. ونتابع بعد 30 يوماً لنرى مدى استخدام الفرق للذكاء الاصطناعي في عملها اليومي. إذا كان التبنّي متأخراً، نحدد السبب وننظّم جلسات متابعة موجّهة. الهدف تغيير في السلوك، لا مجرد حضور." },
-  { question: "ما الفرق بين تدريبكم ومشاهدة دروس على يوتيوب؟", answer: "دروس يوتيوب عامة. تدريبنا مبني حول أدوار فريقكم بالتحديد، أدوات شركتكم وسير عملها، وسيناريوهات حقيقية من قطاعكم. المشاركون يتدربون على مهام سيؤدونها فعلياً في عملهم، لا أمثلة افتراضية. التمارين تستخدم أدوات الذكاء الاصطناعي التي تستخدمونها فعلياً ومحتواكم الفعلي، وتُنتج مخرجات يستطيع فريقكم استخدامها فوراً." },
-  { question: "شركتنا خارج الإمارات. هل يمكنكم تدريب فريقنا عن بُعد؟", answer: "نعم. جميع البرامج متاحة بالكامل عن بُعد عبر مكالمة فيديو، بنفس التمارين العملية والأسئلة والأجوبة الفورية كما في التدريب الحضوري. يمكن للفرق في أي إمارة الانضمام عن بُعد، من أبوظبي إلى رأس الخيمة. المواد تُسلَّم رقمياً، ودعم المتابعة لمدة 30 يوماً يعمل بنفس الطريقة بغض النظر عن موقعكم." },
-];
-
-let faqItems = fallbackFaqs;
-
-try {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('faq_items')
-    .select('question, answer, sort_order')
-    .eq('section', 'ar_training')
-    .eq('published', true)
-    .order('sort_order');
-
-  if (!error && data && data.length > 0) {
-    faqItems = data;
-  }
-} catch (err) {
-  // الرجوع إلى المحتوى الثابت عند حدوث خطأ
-}
+// FAQ: SEO-approved copy (src/data/service-content).
+const faqItems = pageContent.faq.map(({ question, answer }) => ({ question, answer }));
 
 const faqLdJson = {
   '@context': 'https://schema.org',
@@ -48,24 +24,20 @@ Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalida
 ---
 
 <ArBaseLayout
-  title="تدريب وورش ذكاء اصطناعي لفرق العمل في الإمارات | Lenoo AI"
-  description="ورش تدريب عملية على الذكاء الاصطناعي من وكالة في دبي تخدم الفرق في كل الإمارات. برامج حسب الدور الوظيفي، حضورياً أو عن بُعد، مع ضمان رضا 100%."
+  title="تدريب على الذكاء الاصطناعي للشركات في دبي | Lenoo AI"
+  description="تدريب على الذكاء الاصطناعي لفريقكم في دبي والإمارات: ورش عملية حسب الوظيفة، بالعربية أو الإنجليزية، على مهام شركتكم، مع متابعة من Lenoo AI بعد 30 يوماً."
   canonicalPath="/ar/services/ai-training"
   enPath="/services/ai-training"
   ogImage="/assets/og-ai-training.jpg"
   ldJson={[faqLdJson]}
+  extraSchema={extraSchema}
 >
 
-<!-- ── HERO ── -->
 <PageHero image={{ src: "https://images.pexels.com/photos/8761335/pexels-photo-8761335.jpeg", alt: "مدرب يقود ورشة عمل لفريق شركة" }}>
   <div style="display:inline-flex;align-items:center;gap:4px;background:rgba(0,227,253,0.12);border:1px solid rgba(0,227,253,0.28);border-radius:100px;padding:6px 16px;color:#a8f2ff;font-size:0.875rem;font-weight:600;margin-bottom:1.5rem;" aria-label="مسار التصفح"><a href="/ar" style="color:inherit;text-decoration:none;opacity:0.65;">الرئيسية</a><span style="opacity:0.4;padding:0 4px;"> / </span><a href="/ar/services" style="color:inherit;text-decoration:none;opacity:0.65;">الخدمات</a><span style="opacity:0.4;padding:0 4px;"> / </span>تدريب وورش الذكاء الاصطناعي</div>
-  <h1 style="max-width: 54rem; margin: 1.25rem auto 1.5rem;">
-    فريقكم يحتاج لاستخدام الذكاء الاصطناعي.<br>
-    <span class="gradient-text">ونحن نضمن أنه يستخدمه فعلاً.</span>
-  </h1>
-  <p style="color: rgba(255,255,255,0.72); font-size: 1.125rem; line-height: 1.75; max-width: 40rem; margin: 0 auto 0;">
-    معظم مشاريع الذكاء الاصطناعي تفشل لأن الفرق لا تتبنّاها، لا لأن التقنية لا تعمل. ندرّب موظفيكم على استخدام الذكاء الاصطناعي بثقة في عملهم اليومي، حتى تحقق الأدوات التي تستثمرون فيها نتائج فعلية.
-  </p>
+  <h1 style="max-width: 54rem; margin: 1.25rem auto 1.5rem;">{pageContent.h1}</h1>
+  <Fragment set:html={pageContent.updatedHtml} />
+  <p style="color: rgba(255,255,255,0.72); font-size: 1.125rem; line-height: 1.75; max-width: 40rem; margin: 1.5rem auto 0;">{pageContent.heroText}</p>
   <div class="trust-chips" style="justify-content:center; margin:1.75rem 0 2rem;">
     <span class="tchip">مصمّم للتبنّي الفعلي</span>
     <span class="tchip">فرق تستخدم الذكاء الاصطناعي يومياً</span>
@@ -73,244 +45,23 @@ Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalida
   </div>
   <div style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center;">
     <button data-action="openModal:this" data-source="ar_training_hero" class="btn-primary" style="font-size: 1rem;">اطلبوا عرض سعر للتدريب ←</button>
-    <a href="#programs" class="btn-outline" style="font-size: 1rem;">شاهدوا البرامج ↓</a>
+    <a href="#ix-ar-training-programs" class="btn-outline" style="font-size: 1rem;">شاهدوا البرامج ↓</a>
   </div>
 
 </PageHero>
 
-<!-- WHY TRAINING MATTERS -->
-<section class="section" aria-labelledby="explain-heading">
-  <div class="container">
-    <div class="explain-split">
-      <div>
-        <h2 id="explain-heading" style="margin-bottom:1.5rem;">لماذا تدريب الفريق هو الحلقة المفقودة في معظم مشاريع الذكاء الاصطناعي</h2>
-        <p style="color:#42474e; font-size:1.0625rem; line-height:1.85;">
-          السبب الأكثر شيوعاً لضعف عائد استثمارات الذكاء الاصطناعي ليس التقنية. التقنية تعمل. المشكلة هي التبنّي. الفرق التي لم تتدرب على استخدام أدوات الذكاء الاصطناعي بفعالية تستخدمها أحياناً، أو بشكل سيئ، أو لا تستخدمها إطلاقاً. تبقى التراخيص دون استخدام، ولا تتحقق مكاسب الكفاءة، وتستنتج الشركة أن الذكاء الاصطناعي لا يناسبها، بينما الحقيقة أن الأداة كانت جيدة لكن الفريق لم يتعلم استخدامها.
-        </p>
-      </div>
-      <div class="explain-img-wrap">
-        <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800&q=80&auto=format&fit=crop" alt="زملاء في شركة إماراتية يتدربون معاً على كتابة أوامر الذكاء الاصطناعي خلال ورشة عملية" loading="lazy" width="800" height="600" />
-      </div>
-    </div>
-    <div style="max-width:800px; margin:2rem auto 0;">
-      <p style="color:#42474e; font-size:1.0625rem; line-height:1.85; margin-bottom:1.25rem;">
-        التدريب الفعّال على الذكاء الاصطناعي ليس نظرة عامة لمدة ساعة عمّا هو الذكاء الاصطناعي. إنه تدريب عملي حسب الدور الوظيفي، يعلّم كل شخص في مؤسستكم كيف يساعده الذكاء الاصطناعي على أداء عمله المحدد بشكل أفضل. مندوب المبيعات يحتاج لتعلم استخدام الذكاء الاصطناعي في البحث عن العملاء المحتملين وصياغة رسائل المتابعة. مدير العمليات يحتاج لفهم كيفية استخدامه في تحليل البيانات وإعداد التقارير. أخصائي الموارد البشرية يحتاج لمعرفة كيفية استخدامه في صياغة الأوصاف الوظيفية وفرز الطلبات. التدريب العام الذي يشرح "ما هو الذكاء الاصطناعي" ينتج فرقاً تعلمت شيئاً لكنها لم تغيّر شيئاً.
-      </p>
-      <p style="color:#42474e; font-size:1.0625rem; line-height:1.85;">
-        العائد من التدريب الصحيح على الذكاء الاصطناعي واضح: الموظفون الذين يعرفون كيف يستخدمونه بفعالية يوفرون ساعات كل أسبوع. في فريق من عشرين شخصاً، هذا يعني عشرات الساعات المستعادة أسبوعياً. وعلى مدار عام، هذا مكسب كبير في الإنتاجية، دون زيادة عدد الموظفين أو استبدال أي أدوات حالية.
-      </p>
-    </div>
-  </div>
-</section>
-
-<!-- ── THE PROBLEM ── -->
-<section class="section" aria-labelledby="problem-heading">
-  <div class="container">
-    <div style="text-align: center; margin-bottom: 4rem;">
-      <h2 id="problem-heading">لماذا لا تحقق معظم استثمارات الذكاء الاصطناعي نتائجها</h2>
-      <p style="color: #42474e; max-width: 36rem; margin: 1rem auto 0; line-height: 1.7;">ثلاثة أنماط تتكرر مراراً عندما يتعثر تبنّي الذكاء الاصطناعي.</p>
-    </div>
-    <div class="pain-cards">
-      <div class="pain-card">
-        <span class="pain-num" aria-hidden="true">01</span>
-        <h3>تراخيص مشتراة، ولا شيء يتغير</h3>
-        <p>تُشترى البرمجيات، وتُوزَّع التراخيص، ثم لا يتغير شيء. تستمر الفرق في العمل بالطريقة التي اعتادت عليها دائماً.</p>
-      </div>
-      <div class="pain-card">
-        <span class="pain-num" aria-hidden="true">02</span>
-        <h3>الإطلاق يتعثر عند التبني</h3>
-        <p>تشغيل الأداة هو الجزء السهل. جعل الناس يغيّرون طريقة عملهم فعلاً هو المكان الذي تتوقف فيه معظم عمليات الإطلاق ولا تتعافى أبداً.</p>
-      </div>
-      <div class="pain-card">
-        <span class="pain-num" aria-hidden="true">03</span>
-        <h3>الخوف يملأ الفراغ</h3>
-        <p>عندما يصل الذكاء الاصطناعي دون شرح، يملأ الناس الفراغ بالخوف. القلق على الأمان الوظيفي يقضي على التبنّي قبل أن تتاح له أي فرصة.</p>
-      </div>
-    </div>
-    <div style="background: #e7eeff; border-radius: 16px; padding: 1.5rem 2rem; max-width: 680px; margin: 2.5rem auto 0; text-align: center;">
-      <p style="color: #00253b; font-weight: 700; font-size: 1rem; margin-bottom: 0.5rem;">للتوضيح: هدفنا هو العكس تماماً.</p>
-      <p style="color: #42474e; font-size: 0.9375rem; line-height: 1.7; margin: 0;">ندرّب فريقكم على استخدام الذكاء الاصطناعي كأداة تجعلهم أفضل في عملهم، لا أسرع في فقدان وظائفهم. كل ورشة نقدمها تبدأ بهذه الفكرة: الذكاء الاصطناعي موجود ليساعدكم على إنجاز المزيد، لا ليحل محلكم.</p>
-    </div>
-    <p style="color: #006875; text-align: center; font-weight: 700; font-size: 1.125rem; margin-top: 2rem;">ورشنا تعالج الأنماط الثلاثة: عملية، حسب الدور الوظيفي، ومصممة لقطاعكم.</p>
-  </div>
-</section>
-
-<!-- ── PROGRAMS ── -->
-<section id="programs" class="section" style="background: #e7eeff;" aria-labelledby="programs-heading">
-  <div class="container">
-    <div style="text-align: center; margin-bottom: 4rem;">
-      <p style="color: #006875; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1rem;">برامج التدريب</p>
-      <h2 id="programs-heading">اختاروا البرنامج المناسب لفريقكم</h2>
-      <p style="color: #42474e; max-width: 38rem; margin: 1rem auto 0; line-height: 1.7;">كل البرامج متاحة حضورياً في مكتبكم، عبر مكالمة فيديو، أو بشكل مختلط، في أي مكان في العالم.</p>
-    </div>
-    <div style="border-radius:24px; overflow:hidden; margin-bottom:3rem; box-shadow:0 24px 56px rgba(0,59,92,0.10);">
-      <img src="https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=1200&q=80&auto=format&fit=crop" alt="جلسة تدريب عملية على الذكاء الاصطناعي" loading="lazy" width="1200" height="380" style="width:100%; height:clamp(200px, 30vw, 380px); object-fit:cover; display:block;" />
-    </div>
-    <div class="bento-grid bento-grid-2">
-      <div class="card">
-        <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(0,104,117,0.10); display: flex; align-items: center; justify-content: center;">
-            <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6" stroke="#006875" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-          </div>
-        </div>
-        <h3 style="margin-bottom: .375rem;">أسس الذكاء الاصطناعي</h3>
-        <p class="program-price">لكل الموظفين · حتى 20 شخصاً</p>
-        <p style="color: #42474e; line-height: 1.7; margin-bottom: 1.25rem;">كل موظف يتعلم ما هو الذكاء الاصطناعي، أي الأدوات تساعد عمله اليومي، كيف يكتب أوامر فعالة، وكيف يبقى آمناً عند استخدام الذكاء الاصطناعي.</p>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">ما هو الذكاء الاصطناعي (وما ليس هو)، بشرح مبسّط</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">أفضل أدوات الذكاء الاصطناعي لدوركم</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">أساسيات كتابة الأوامر</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">أمان الذكاء الاصطناعي، الخصوصية، والامتثال في التعامل مع البيانات</span></div>
-        <p style="color: #72787e; font-size: .85rem; margin-top: 1rem; font-style: italic;">النتيجة: كل موظف يستخدم الذكاء الاصطناعي بثقة في سير عمله اليومي</p>
-      </div>
-      <div class="card">
-        <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(0,104,117,0.10); display: flex; align-items: center; justify-content: center;">
-            <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6" stroke="#006875" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-          </div>
-        </div>
-        <h3 style="margin-bottom: .375rem;">الذكاء الاصطناعي للمديرين</h3>
-        <p class="program-price">لقادة الفرق</p>
-        <p style="color: #42474e; line-height: 1.7; margin-bottom: 1.25rem;">المديرون يتعلمون كيف يقودون فرقاً تعمل بالذكاء الاصطناعي، يختارون الأدوات الصحيحة، يقيسون العائد على الاستثمار، ويوجّهون إدارة التغيير في أقسامهم.</p>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">إدارة فرق تعمل بالذكاء الاصطناعي</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">إطار عمل لاختيار أدوات الذكاء الاصطناعي</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">قياس العائد على استثمار الذكاء الاصطناعي</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">إدارة التغيير لتبنّي الذكاء الاصطناعي</span></div>
-        <p style="color: #72787e; font-size: .85rem; margin-top: 1rem; font-style: italic;">النتيجة: المديرون يقودون تبنّي الذكاء الاصطناعي في أقسامهم</p>
-      </div>
-      <div class="card">
-        <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(0,104,117,0.10); display: flex; align-items: center; justify-content: center;">
-            <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6" stroke="#006875" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-          </div>
-        </div>
-        <h3 style="margin-bottom: .375rem;">تدريب المستخدمين المتقدمين</h3>
-        <p class="program-price">للموظفين المتمكنين تقنياً</p>
-        <p style="color: #42474e; line-height: 1.7; margin-bottom: 1.25rem;">تدريب معمّق لأبطال الذكاء الاصطناعي الداخليين في شركتكم: الأشخاص الذين سيدرّبون الآخرين ويحافظون على أنظمة الذكاء الاصطناعي مستقبلاً.</p>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">تقنيات كتابة أوامر متقدمة</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">بناء مسارات عمل بالذكاء الاصطناعي دون كتابة كود</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">ربط أدوات الأتمتة بأنظمتكم</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">مشروع تطبيقي: بناء مسار عمل حقيقي بالذكاء الاصطناعي لشركتكم</span></div>
-        <p style="color: #72787e; font-size: .85rem; margin-top: 1rem; font-style: italic;">النتيجة: أبطال ذكاء اصطناعي داخليون قادرون على تدريب الآخرين</p>
-      </div>
-      <div class="card" style="border-color: rgba(0,104,117,0.35);">
-        <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(0,104,117,0.10); display: flex; align-items: center; justify-content: center;">
-            <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6" stroke="#006875" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-          </div>
-          <span style="background: #00e3fd; color: #00253b;" class="program-duration">مخصص</span>
-        </div>
-        <h3 style="margin-bottom: .375rem;">برنامج مخصص لقطاعكم</h3>
-        <p class="program-price">مصمم بالكامل لفريقكم</p>
-        <p style="color: #42474e; line-height: 1.7; margin-bottom: 1.25rem;">برنامج تدريبي مخصص بالكامل مبني حول قطاعكم، سير عملكم، وأدوار فريقكم المحددة، بالعربية والإنجليزية.</p>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">وكلاء عقارات يستخدمون الذكاء الاصطناعي لجذب العملاء المحتملين</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">موظفو الفنادق يستخدمون الذكاء الاصطناعي لخدمة النزلاء</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">فرق التجزئة تستخدم الذكاء الاصطناعي لعرض المنتجات</span></div>
-        <div class="check-row"><svg viewBox="0 0 24 24" fill="none" class="w-4 h-4" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg><span style="color: #42474e; font-size: .9rem;">فرق اللوجستيات تستخدم الذكاء الاصطناعي في العمليات</span></div>
-        <button data-action="openModal:this" data-source="ar_training_custom" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 1.25rem;">اطلبوا عرض سعر مخصص ←</button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── WHAT EACH ROLE LEARNS ── -->
-<section class="section" style="background: #f0f3ff;" aria-labelledby="roles-heading">
-  <div class="container">
+<!-- CONTENT: SEO-approved copy, rendered verbatim -->
+<ServiceContent html={pageContent.bodyHtml}>
+<!-- FAQ -->
+<section class="section" aria-labelledby="faq-heading">
+  <div class="container" style="max-width:720px;">
     <div class="section-header">
-      <h2 id="roles-heading">ماذا يتعلم كل دور وظيفي فعلياً</h2>
-      <p style="color:#42474e; font-size:1.0625rem;">التدريب يترسخ فقط عندما يرتبط بيوم عمل حقيقي لشخص ما. إليكم نوع المهام التي ندرّب عليها، حسب الدور. كل تمرين يستخدم سيناريوهات من عملكم الفعلي، لا أمثلة من كتاب مدرسي.</p>
-    </div>
-    <div class="bento-grid bento-grid-4">
-      <div class="value-card">
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.875rem;">المبيعات</h3>
-        <div class="role-item"><span class="role-num">1</span><p><strong>بحث عن العملاء المحتملين خلال دقائق:</strong> تجميع أحدث أخبار الشركة، الأشخاص الرئيسيين، ونقاط الألم المحتملة قبل المكالمة، بدلاً من تصفح موقعها في موقف السيارات.</p></div>
-        <div class="role-item"><span class="role-num">2</span><p><strong>متابعة بأسلوبكم الخاص:</strong> صياغة رسائل متابعة مخصصة تبدو وكأنكم كتبتموها بأنفسكم، تشير لما نُوقش فعلياً.</p></div>
-        <div class="role-item"><span class="role-num">3</span><p><strong>تحضير مراجعة الصفقات:</strong> تلخيص سلسلة رسائل بريد إلكتروني عمرها ستة أشهر في صفحة واحدة قبل محادثة التجديد، حتى لا يفوتكم شيء.</p></div>
-      </div>
-      <div class="value-card">
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.875rem;">العمليات</h3>
-        <div class="role-item"><span class="role-num">1</span><p><strong>من بيانات فوضوية إلى تقارير واضحة:</strong> تحويل جداول البيانات المصدَّرة إلى ملخصات ورسوم بيانية منظمة دون ساعات من التنسيق اليدوي.</p></div>
-        <div class="role-item"><span class="role-num">2</span><p><strong>إجراءات تشغيل قياسية من الشرح الشفهي:</strong> تسجيل كيفية تنفيذ عملية مرة واحدة، وتحويل النص المنسوخ إلى إجراء موثّق يتبعه الفريق كله.</p></div>
-        <div class="role-item"><span class="role-num">3</span><p><strong>رصد الشذوذات:</strong> طرح أسئلة بلغة عادية عن أرقام الأسبوع والحصول على إجابات كانت ستنتظر عادة توفر المحلل.</p></div>
-      </div>
-      <div class="value-card">
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.875rem;">الموارد البشرية</h3>
-        <div class="role-item"><span class="role-num">1</span><p><strong>أوصاف وظيفية مناسبة:</strong> صياغة إعلانات الوظائف من ملخص قصير، متوافقة مع نبرة شركتكم وتوقعات سوق العمل الإماراتي.</p></div>
-        <div class="role-item"><span class="role-num">2</span><p><strong>فرز السير الذاتية وفق معايير:</strong> مقارنة الطلبات بمتطلبات الوظيفة الفعلية بشكل متسق، مع منطق يمكن مراجعته.</p></div>
-        <div class="role-item"><span class="role-num">3</span><p><strong>تحضير المقابلات والتواصل الداخلي:</strong> بناء مجموعات أسئلة مقابلة منظمة وصياغة الإعلانات الداخلية في جزء صغير من الوقت المعتاد.</p></div>
-      </div>
-      <div class="value-card">
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.875rem;">التسويق</h3>
-        <div class="role-item"><span class="role-num">1</span><p><strong>نسخ حملات بسرعة:</strong> إنتاج نسخ إعلانية ورسائل بريد إلكتروني متعددة للاختبار، بالعربية والإنجليزية، من ملخص واحد.</p></div>
-        <div class="role-item"><span class="role-num">2</span><p><strong>إعادة توظيف المحتوى:</strong> تحويل مقال طويل واحد إلى منشورات سوشيال ميديا وأقسام نشرة إخبارية ونصوص صفحة هبوط دون البدء من الصفر كل مرة.</p></div>
-        <div class="role-item"><span class="role-num">3</span><p><strong>من الملخص إلى المسودة الأولى:</strong> الحصول على مسودة أولى قابلة للاستخدام خلال دقائق، فيذهب وقت الفريق للحكم والتلميع، لا للصفحات الفارغة.</p></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── WHAT'S INCLUDED ── -->
-<section class="section" aria-labelledby="included-heading">
-  <div class="container">
-    <div style="max-width: 42rem; margin: 0 auto;">
-      <div style="border-radius: 20px; overflow: hidden; margin-bottom: 2.5rem; box-shadow: 0 20px 48px rgba(0,59,92,0.10);">
-        <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1200&q=80&auto=format&fit=crop" alt="شخص يشرح شيئاً بجانب حاسوب محمول" loading="lazy" width="1200" height="320" style="width:100%; height:clamp(180px, 26vw, 320px); object-fit:cover; display:block;" />
-      </div>
-      <div>
-        <p style="color: #006875; font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1rem;">ما يشمله البرنامج</p>
-        <h2 id="included-heading" style="margin-bottom: 2.5rem;">كل ما يحتاجه فريقكم للنجاح</h2>
-        <div class="included-row">
-          <div class="included-icon"><svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
-          <div><h3 style="font-size:1.0625rem; line-height:1.4; margin-bottom: .375rem;">تقييم مهارات الذكاء الاصطناعي قبل التدريب</h3><p style="color: #42474e; line-height: 1.6;">نقيّم معرفة فريقكم الحالية بالذكاء الاصطناعي، فنبدأ من المستوى الصحيح.</p></div>
-        </div>
-        <div class="included-row">
-          <div class="included-icon"><svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
-          <div><h3 style="font-size:1.0625rem; line-height:1.4; margin-bottom: .375rem;">مواد تدريبية مخصصة</h3><p style="color: #42474e; line-height: 1.6;">كل الشرائح والتمارين وأدلة المرجع مصممة لفريقكم وقطاعكم.</p></div>
-        </div>
-        <div class="included-row">
-          <div class="included-icon"><svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
-          <div><h3 style="font-size:1.0625rem; line-height:1.4; margin-bottom: .375rem;">تمارين عملية بسيناريوهات حقيقية</h3><p style="color: #42474e; line-height: 1.6;">كل التمارين تستخدم سيناريوهات أعمال حقيقية من قطاعكم.</p></div>
-        </div>
-        <div class="included-row">
-          <div class="included-icon"><svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
-          <div><h3 style="font-size:1.0625rem; line-height:1.4; margin-bottom: .375rem;">مكتبة موارد بعد التدريب</h3><p style="color: #42474e; line-height: 1.6;">قوالب أوامر، أدلة أدوات، ومكتبة موارد يحتفظ بها فريقكم للأبد.</p></div>
-        </div>
-        <div class="included-row">
-          <div class="included-icon"><svg viewBox="0 0 24 24" fill="none" class="w-5 h-5" stroke="#006875" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
-          <div><h3 style="font-size:1.0625rem; line-height:1.4; margin-bottom: .375rem;">دعم المتابعة</h3><p style="color: #42474e; line-height: 1.6;">أسئلة بعد الورشة؟ نحن متاحون عبر الدردشة أو البريد الإلكتروني.</p></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ── FAQ ── -->
-<section class="section" style="background: #e7eeff;" aria-labelledby="faq-heading">
-  <div class="container" style="max-width: 48rem;">
-    <div style="text-align: center; margin-bottom: 3rem;">
-      <h2 id="faq-heading">الأسئلة الشائعة</h2>
+      <h2 id="faq-heading">{pageContent.faqTitle}</h2>
     </div>
     <FaqAccordion items={faqItems} />
   </div>
 </section>
-
-<!-- ── FINAL CTA ── -->
-<section class="section-sm" aria-label="دعوة للتواصل">
-  <div class="container">
-    <div class="cta-band">
-      <div style="position: relative; z-index: 1; text-align:center;">
-        <h2 style="font-size: clamp(1.75rem, 3vw, 2.5rem); margin-bottom: 1rem;">هل أنتم مستعدون لجعل فريقكم واثقاً في استخدام الذكاء الاصطناعي؟</h2>
-        <p style="font-size: 1.125rem; max-width: 36rem; margin: 0 auto 2rem; line-height: 1.7;">اطلبوا عرض سعر للتدريب. سنصمم برنامجاً يناسب فريقكم وقطاعكم وميزانيتكم.</p>
-        <div class="cta-trust-badges">
-          <span class="cta-trust-badge">✓ مجاني 100%</span>
-          <span class="cta-trust-badge">✓ دون أي التزام</span>
-          <span class="cta-trust-badge">✓ ضمان الاسترداد</span>
-        </div>
-        <button data-action="openModal:this" data-source="ar_training_cta" class="btn-primary" style="font-size: 1.125rem; padding: 1.125rem 2.75rem;">اطلبوا عرض سعر للتدريب ←</button>
-      </div>
-    </div>
-  </div>
-</section>
-
+</ServiceContent>
 
 <script type="application/ld+json">
 {
@@ -340,30 +91,3 @@ Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalida
 </script>
 
 </ArBaseLayout>
-
-<style>
-    .program-duration {
-      font-size: .75rem; font-weight: 700; padding: .25rem .875rem; border-radius: 100px;
-      background: rgba(0,104,117,0.12); color: #006875;
-    }
-    .program-price { color: #006875; font-weight: 700; font-size: .9rem; margin-bottom: 1rem; }
-    .check-row { display: flex; align-items: flex-start; gap: .625rem; margin-bottom: .625rem; }
-    .check-row svg { flex-shrink: 0; margin-top: .125rem; }
-    .included-row { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.75rem; }
-    .included-icon {
-      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-      background: rgba(0,104,117,0.10);
-      display: flex; align-items: center; justify-content: center;
-    }
-    .explain-split { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; align-items: center; max-width: 1080px; margin: 0 auto; }
-    .explain-img-wrap { border-radius: 20px; overflow: hidden; box-shadow: 0 20px 48px rgba(0,59,92,0.12); }
-    .explain-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 280px; }
-    .role-item { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem 0; border-bottom: 1px solid rgba(0,37,59,0.07); }
-    .role-item:last-child { border-bottom: none; }
-    .role-num { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(0,227,253,0.15); color: #006875; font-weight: 700; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; }
-    .role-item p { color: #42474e; font-size: 0.8125rem; line-height: 1.6; margin: 0; }
-    @media (max-width: 900px) {
-      .explain-split { grid-template-columns: 1fr; }
-      .explain-img-wrap img { min-height: 220px; }
-    }
-</style>

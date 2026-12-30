@@ -253,8 +253,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "أمن وكلاء الذكاء الاصطناعي للشركات في الإمارات: التهديدات الحقيقية، وضوابط الحماية التي تنجح فعلاً، واختبار الاختراق قبل الإطلاق، وقائمة تحقق أمنية قبل الإطلاق."
   },
   "/ar/services/ai-agents": {
-    "title": "وكلاء الذكاء الاصطناعي والأنظمة الوكيلية للشركات في الإمارات",
-    "description": "ذكاء اصطناعي لا يكتفي بالإجابة، بل ينفذ. كوكالة ذكاء اصطناعي في دبي، نبني وكلاء مستقلين للشركات في الإمارات يستدلون ويقررون وينفذون."
+    "title": "وكلاء الذكاء الاصطناعي للشركات في الإمارات",
+    "description": "وكلاء الذكاء الاصطناعي من Lenoo AI ينفّذون مهام المبيعات والدعم والعمليات داخل أنظمتكم، بموافقة موظف على الخطوات الحساسة، مع اختبار بالعربية ودعم 90 يوماً."
   },
   "/ar/services/ai-agents/abu-dhabi": {
     "title": "تطوير وكلاء الذكاء الاصطناعي في أبوظبي",
@@ -333,8 +333,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "وكلاء الذكاء الاصطناعي مقابل الذكاء الاصطناعي الوكيلي، مشروحة بصدق: ماذا يعني كل مصطلح فعلياً، أين يتقاطعان، وكيف تعرفون أيهما يحتاجه مشروعكم."
   },
   "/ar/services/ai-automation": {
-    "title": "خدمات الأتمتة بالذكاء الاصطناعي للشركات في الإمارات",
-    "description": "توقفوا عن العمل اليدوي. كوكالة ذكاء اصطناعي في دبي، نبني أتمتة بالذكاء الاصطناعي للشركات في الإمارات تلغي العمل المتكرر في المبيعات والعمليات والإدارة."
+    "title": "أتمتة الأعمال بالذكاء الاصطناعي في الإمارات",
+    "description": "أتمتة الأعمال مع Lenoo AI: نؤتمت الفواتير والبريد والموافقات والتقارير فوق أنظمتكم الحالية، وفريقكم يعتمد الاستثناءات، مع متابعة 90 يوماً بعد الإطلاق."
   },
   "/ar/services/ai-automation/abu-dhabi": {
     "title": "أتمتة الذكاء الاصطناعي في أبوظبي",
@@ -347,10 +347,6 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   "/ar/services/ai-automation/agencies": {
     "title": "وكالات أتمتة الذكاء الاصطناعي: ماذا تفعل وكيف تختارون واحدة",
     "description": "ماذا تُسلِّم وكالة أتمتة الذكاء الاصطناعي فعلياً، كيف تعمل عملية Lenoo AI، وما يجب تقييمه قبل توظيف واحدة في الإمارات."
-  },
-  "/ar/services/ai-automation/business": {
-    "title": "أتمتة الذكاء الاصطناعي للأعمال",
-    "description": "كيف تستخدم الشركات الإماراتية أتمتة الذكاء الاصطناعي لتقليل العمل اليدوي عبر المبيعات والعمليات والدعم، مع أمثلة سير عمل حقيقية."
   },
   "/ar/services/ai-automation/dubai": {
     "title": "وكالة أتمتة الذكاء الاصطناعي في دبي | لينو إيه آي",
@@ -417,8 +413,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "تصمم وتبني Lenoo AI أتمتة Zapier للأعمال الإماراتية، تربط أدواتكم الحالية وتضيف طبقة ذكاء اصطناعي حيث تعجز المحفزات البسيطة."
   },
   "/ar/services/ai-chatbot-development": {
-    "title": "تطوير روبوتات المحادثة بالذكاء الاصطناعي في الإمارات: دليل المشتري",
-    "description": "تطوير روبوتات المحادثة بالذكاء الاصطناعي في الإمارات: كم يكلف البناء الحقيقي، والأنواع الستة التي تشتريها الشركات فعلاً، وكيف تقيّمون شريك التطوير قبل التوقيع."
+    "title": "شات بوت خدمة العملاء للشركات في الإمارات",
+    "description": "شات بوت خدمة العملاء من Lenoo AI يجيب من محتواكم، ويحجز، ويسجل العميل في أنظمتكم، بالعربية والإنجليزية، ويحوّل الحالات الصعبة إلى موظف مع الملخص."
   },
   "/ar/services/ai-compliance-uae": {
     "title": "امتثال الذكاء الاصطناعي في الإمارات: PDPL وإقامة البيانات",
@@ -445,8 +441,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "جاهزية البيانات للذكاء الاصطناعي: المراجعة التي يجب على الشركات الإماراتية الصغيرة والمتوسطة إجراؤها قبل الإنفاق على أي مشروع ذكاء اصطناعي."
   },
   "/ar/services/ai-training": {
-    "title": "تدريب وورش ذكاء اصطناعي لفرق العمل في الإمارات",
-    "description": "ورش تدريب عملية على الذكاء الاصطناعي من وكالة في دبي تخدم الفرق في كل الإمارات. برامج حسب الدور الوظيفي، حضورياً أو عن بُعد، مع ضمان رضا 100%."
+    "title": "تدريب على الذكاء الاصطناعي للشركات في دبي",
+    "description": "تدريب على الذكاء الاصطناعي لفريقكم في دبي والإمارات: ورش عملية حسب الوظيفة، بالعربية أو الإنجليزية، على مهام شركتكم، مع متابعة من Lenoo AI بعد 30 يوماً."
   },
   "/ar/services/arabic-ai": {
     "title": "الذكاء الاصطناعي العربي: وكلاء يتحدثون لهجة الخليج",
@@ -459,10 +455,6 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   "/ar/services/arabic-ai/voice-agents": {
     "title": "وكلاء صوت ثنائيو اللغة: متصلون عربي-إنجليزي في منتصف الجملة",
     "description": "وكلاء صوت عربي-إنجليزي بالذكاء الاصطناعي للأعمال الإماراتية: كيف نتعامل مع متصلين يبدّلون اللغات في منتصف الجملة، بكشف فوري وتحويل بشري احتياطي."
-  },
-  "/ar/services/claude-agent-builds": {
-    "title": "بناء وكلاء ذكاء اصطناعي مستقلين للشركات في الإمارات",
-    "description": "نحن وكالة ذكاء اصطناعي في دبي نبني وكلاء ذكاء اصطناعي جاهزين للإنتاج للشركات في الإمارات، مع ذاكرة واستخدام للأدوات واستدلال متعدد الخطوات."
   },
   "/ar/services/custom-ai-development": {
     "title": "تطوير ذكاء اصطناعي مخصص للشركات في الإمارات",
@@ -505,8 +497,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "من أين جاء مصطلح البرمجة الحدسية، النقاش الحقيقي حوله، ومقارنة صادقة جنباً إلى جنب مع البرمجة التقليدية."
   },
   "/ar/services/whatsapp-ai-automation": {
-    "title": "أتمتة واتساب بالذكاء الاصطناعي للشركات في الإمارات",
-    "description": "أتمتة واتساب بالذكاء الاصطناعي للشركات في الإمارات: التقاط العملاء المحتملين، ومسارات الطلبات، والدعم، والرسائل الجماعية، مبنية على واجهة WhatsApp Business البرمجية."
+    "title": "شات بوت واتساب للشركات في الإمارات",
+    "description": "شات بوت واتساب من Lenoo AI يرد على عملائكم ويحجز ويسجل الطلبات في أنظمتكم عبر الواجهة الرسمية، بالعربية والإنجليزية، مع تحويل إلى موظف ودعم 90 يوماً."
   },
   "/ar/services/whatsapp-ai-automation/business-api": {
     "title": "WhatsApp Business API في الإمارات: الإعداد والتكاليف",
@@ -955,10 +947,6 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   "/services/arabic-ai/voice-agents": {
     "title": "Bilingual Voice Agents: Arabic-English Callers Mid-Sentence",
     "description": "Arabic-English AI voice agents for UAE businesses: how we handle callers who switch languages mid-sentence, with real-time detection and human fallback."
-  },
-  "/services/claude-agent-builds": {
-    "title": "Autonomous AI Agent Builds for UAE Businesses",
-    "description": "We're a Dubai AI agency building production-ready AI agents for UAE businesses, with memory, tool use, and multi-step reasoning built in."
   },
   "/services/custom-ai-development": {
     "title": "AI Development Company UAE | Custom AI",

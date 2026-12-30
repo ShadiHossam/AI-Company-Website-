@@ -21,6 +21,10 @@ export default defineConfig({
   redirects: {
     // No pricing hub yet: send the guessable URL to the pricing guide until one exists.
     '/pricing':                                 '/pricing/ai-automation-cost',
+    // Merged into the AI agents and AI automation pages (December 2026).
+    '/services/claude-agent-builds':            '/services/ai-agents',
+    '/ar/services/claude-agent-builds':         '/ar/services/ai-agents',
+    '/ar/services/ai-automation/business':      '/ar/services/ai-automation',
     '/pages/about':                             '/about',
     '/pages/about.html':                        '/about',
     '/pages/blog':                              '/blog',

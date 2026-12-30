@@ -27,6 +27,8 @@ interface Props {
   ogImage?: string;
   ogType?: string;
   ldJson?: object | object[];
+  /** Extra JSON-LD graph, rendered as its own script tag. Pages without it are unchanged. */
+  extraSchema?: object;
   noindex?: boolean;
   /** With noindex: emit "noindex, follow" so crawlers still follow the links (blog pagination). Staging always stays nofollow. */
   follow?: boolean;
@@ -56,6 +58,7 @@ const {
   ogImage = `/assets/og-home.jpg`,
   ogType = 'website',
   ldJson,
+  extraSchema,
   noindex = false,
   follow = false,
   preloadImage,
@@ -115,6 +118,7 @@ const noindexContent = follow && !isStaging ? 'noindex, follow' : 'noindex, nofo
   {ldJson && (
     <script type="application/ld+json" set:html={jsonLdString(withInLanguage(ldJson, 'ar'))} />
   )}
+  {extraSchema && <script type="application/ld+json" set:html={jsonLdString(extraSchema)} />}
 
   <!-- Hero photography and tool logos are third-party. Without these the
        browser cannot even open a connection to the image host until it has
