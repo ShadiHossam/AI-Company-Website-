@@ -295,7 +295,6 @@ const PREFIXES: [string, string][] = [
   ['/services/vibe-coding', 'vibe'],
   ['/services/custom-ai-development', 'custom'],
   ['/services/internal-ai-tools', 'custom'],
-  ['/services/claude-agent-builds', 'custom'],
   ['/services/ai-integration', 'custom'],
   ['/services/prompt-engineering', 'custom'],
   ['/services/ai-model-finetuning', 'custom'],

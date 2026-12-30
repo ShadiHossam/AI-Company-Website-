@@ -1,38 +1,14 @@
 ---
 export const prerender = false;
 import ArBaseLayout from "../../../layouts/ArBaseLayout.astro";
-import { getSupabaseAdmin } from "../../../lib/supabase";
 import FaqAccordion from "../../../components/FaqAccordion.astro";
-import ProcessSteps from "../../../components/ProcessSteps.astro";
 import PageHero from '../../../components/PageHero.astro';
+import ServiceContent from '../../../components/ServiceContent.astro';
+import pageContent from '../../../data/service-content/ar-ai-agents.json';
+import extraSchema from '../../../data/service-content/ar-ai-agents-extra.json';
 
-const fallbackFaqs = [
-  { question: "ما الفرق بين وكيل الذكاء الاصطناعي وروبوت المحادثة؟", answer: "روبوت المحادثة يجيب عن الأسئلة. وكيل الذكاء الاصطناعي ينفذ إجراءات. يستطيع الوكلاء تصفح الويب، وكتابة الرسائل وإرسالها، وتحديث نظام CRM، وحجز الاجتماعات، وإجراء عمليات البحث، واستدعاء واجهات API، وربط خطوات متعددة معاً دون انتظار من يخبرهم بالخطوة التالية. إنهم يحلون المشكلات باستقلالية، لا مجرد آلات إجابة." },
-  { question: "ما مدى موثوقية وكلاء الذكاء الاصطناعي في اتخاذ القرارات؟", answer: "نصمم الوكلاء بضوابط حماية واضحة، ونقاط موافقة للإجراءات عالية المخاطر، وتحكم بشري حيث يلزم. يتولى الوكلاء القرارات كثيرة التكرار ومنخفضة المخاطر تلقائياً، وأي شيء يتطلب تقديراً بشرياً يُحوَّل إلى شخص للموافقة. وتزداد الموثوقية مع الوقت كلما تعلم الوكلاء من الملاحظات." },
-  { question: "هل يستطيع الوكلاء العمل مع أدواتنا الحالية؟", answer: "نعم. نبني وكلاء يتصلون بأنظمتكم الحالية عبر API: نظام CRM، والبريد الإلكتروني، والتقويم، وقواعد البيانات، وأدوات تواصل الفريق، وغيرها. يعمل الوكيل كطبقة ذكية فوق أدواتكم الحالية، لا بديلاً عنها." },
-  { question: "هل هناك خطر أن يفعل الوكلاء شيئاً خاطئاً؟", answer: "نبني في كل وكيل تسجيلاً شاملاً، وقدرة على التراجع، وحدوداً للإجراءات. كل إجراء ينفذه الوكيل مسجّل وقابل للمراجعة. وفي سير العمل الحرج، نضيف خطوة موافقة بشرية قبل تنفيذ الإجراءات التي لا يمكن التراجع عنها." },
-  { question: "ما الفرق بين الأتمتة البسيطة ووكيل الذكاء الاصطناعي؟", answer: "الأتمتة التقليدية تتبع نصاً ثابتاً: إذا حدث (أ) فافعل (ب). وتتعطل لحظة حدوث شيء غير متوقع. أما وكيل الذكاء الاصطناعي فيفكر في الموقف، ويقرر أفضل مسار، ويتكيف عندما لا تسير الأمور كما خُطط لها. الأتمتة ممتازة للمهام المتوقعة والمتكررة. والوكلاء للمهام التي تتطلب تقديراً، أو مدخلات غير منظمة، أو خطوات متغيرة." },
-  { question: "هل يستطيع وكيل واحد تولي مهام مختلفة متعددة؟", answer: "يمكن منح الوكيل قدرات وأدوات متعددة، لكننا عادةً نصمم وكلاء مركّزين يؤدون مهمة واحدة بإتقان. أما سير العمل المعقد الذي يمتد عبر عدة مجالات، فنبني له أنظمة متعددة الوكلاء: فريق من الوكلاء المتخصصين ينسّق بينهم وكيل منظِّم. هذا يعطي نتائج أكثر موثوقية من وكيل عام واحد مثقل بالمهام." },
-  { question: "كم تكلف مشاريع وكلاء الذكاء الاصطناعي عادةً؟", answer: "يعتمد ذلك على تعقيد سير العمل، وعدد الأدوات التي يحتاج الوكيل لاستخدامها، وما إذا كنتم تحتاجون واجهة مستخدم مخصصة أو API فقط. الوكلاء لسير عمل واحد يكلّفون عادةً بين 20,000 و60,000 درهم. والأنظمة متعددة الوكلاء للعمليات المعقدة يُحدَّد نطاقها لكل حالة. كل المشاريع تبدأ بمكالمة اكتشاف مجانية نعطيكم فيها تقديراً واضحاً قبل أن تلتزموا بأي شيء." },
-];
-
-let faqItems = fallbackFaqs;
-
-try {
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from('faq_items')
-    .select('question, answer, sort_order')
-    .eq('section', 'ar_ai_agents')
-    .eq('published', true)
-    .order('sort_order');
-
-  if (!error && data && data.length > 0) {
-    faqItems = data;
-  }
-} catch (err) {
-  // الرجوع إلى المحتوى الثابت عند حدوث خطأ
-}
+// FAQ: SEO-approved copy (src/data/service-content).
+const faqItems = pageContent.faq.map(({ question, answer }) => ({ question, answer }));
 
 const faqLdJson = {
   '@context': 'https://schema.org',
@@ -44,31 +20,24 @@ const faqLdJson = {
   })),
 };
 
-const processSteps = [
-  { icon: "target", step: "الخطوة 1", title: "تحديد المهمة", description: "نحدد بالضبط ما يحتاج وكيلكم فعله، وأي أدوات يحتاج الوصول إليها، وأين يبقى البشر في الحلقة." },
-  { icon: "extension", step: "الخطوة 2", title: "البناء والربط", description: "نبني الوكيل، ونربطه بأدواتكم، وندربه على سياقكم، ونحدد ضوابط الحماية للتشغيل الآمن." },
-  { icon: "science", step: "الخطوة 3", title: "اختبار صارم", description: "نختبره تحت الضغط بحالات استثنائية ومدخلات عدائية وسيناريوهات حقيقية للتأكد من أن الوكيل يتصرف كما هو متوقع قبل الإطلاق." },
-  { icon: "monitoring", step: "الخطوة 4", title: "المراقبة والتحسين", description: "سجلات تدقيق كاملة، ولوحات أداء، ودعم لمدة 90 يوماً تضمن استمرار تحسن وكيلكم بعد الإطلاق." },
-];
-
 Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
 ---
 
 <ArBaseLayout
-  title="وكلاء الذكاء الاصطناعي والأنظمة الوكيلية للشركات في الإمارات"
-  description="ذكاء اصطناعي لا يكتفي بالإجابة، بل ينفذ. كوكالة ذكاء اصطناعي في دبي، نبني وكلاء مستقلين للشركات في الإمارات يستدلون ويقررون وينفذون."
+  title="وكلاء الذكاء الاصطناعي للشركات في الإمارات | Lenoo AI"
+  description="وكلاء الذكاء الاصطناعي من Lenoo AI ينفّذون مهام المبيعات والدعم والعمليات داخل أنظمتكم، بموافقة موظف على الخطوات الحساسة، مع اختبار بالعربية ودعم 90 يوماً."
   canonicalPath="/ar/services/ai-agents"
   enPath="/services/ai-agents"
   ogImage="/assets/og-services.jpg"
   ldJson={[faqLdJson]}
+  extraSchema={extraSchema}
 >
 
 <PageHero image={{ src: "https://images.pexels.com/photos/4974915/pexels-photo-4974915.jpeg", alt: "مطوّر يعمل على نظام مباشر باستخدام حاسوبين محمولين وشاشة" }}>
   <div style="display:inline-flex;align-items:center;gap:4px;background:rgba(0,227,253,0.12);border:1px solid rgba(0,227,253,0.28);border-radius:100px;padding:6px 16px;color:#a8f2ff;font-size:0.875rem;font-weight:600;margin-bottom:1.5rem;" aria-label="مسار التصفح"><a href="/ar" style="color:inherit;text-decoration:none;opacity:0.65;">الرئيسية</a><span style="opacity:0.4;padding:0 4px;"> / </span><a href="/ar/services" style="color:inherit;text-decoration:none;opacity:0.65;">الخدمات</a><span style="opacity:0.4;padding:0 4px;"> / </span>وكلاء الذكاء الاصطناعي</div>
-  <h1>ذكاء اصطناعي يفكر ويقرر وينفذ <span class="gradient-text">دون انتظار التعليمات.</span></h1>
-  <p style="color:rgba(255,255,255,0.72); font-size:1.125rem; max-width:640px; margin:1.5rem auto 0; line-height:1.8;">
-    معظم الذكاء الاصطناعي يكتفي بالرد. أما الوكلاء فيبادرون. يفكرون في المشكلات المعقدة، ويستخدمون الأدوات، ويتخذون القرارات، وينجزون مهام متعددة الخطوات باستقلالية، على نطاق واسع، وعلى مدار الساعة.
-  </p>
+  <h1>{pageContent.h1}</h1>
+  <Fragment set:html={pageContent.updatedHtml} />
+  <p style="color:rgba(255,255,255,0.72); font-size:1.125rem; max-width:640px; margin:1.5rem auto 0; line-height:1.8;">{pageContent.heroText}</p>
   <div class="trust-chips" style="justify-content:center; margin:1.75rem 0 2rem;">
     <span class="tchip">يعمل على مدار الساعة</span>
     <span class="tchip">ينجز مهام متعددة الخطوات</span>
@@ -76,295 +45,23 @@ Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalida
   </div>
   <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
     <button data-action="openModal:this" data-source="ar_agents_hero" class="btn-primary">ابنوا وكيلكم الأول</button>
-    <a href="#agent-types" class="btn-outline">شاهدوا أنواع الوكلاء ↓</a>
+    <a href="#ix-ar-agent-types" class="btn-outline">شاهدوا أنواع الوكلاء ↓</a>
   </div>
 
 </PageHero>
 
-<!-- WHAT ARE AI AGENTS -->
-<section class="section" aria-labelledby="explain-heading">
-  <div class="container">
-    <div class="explain-split">
-      <div>
-        <h2 id="explain-heading" style="margin-bottom:1.5rem;">ما هو وكيل الذكاء الاصطناعي بالضبط؟</h2>
-        <p style="color:#42474e; font-size:1.0625rem; line-height:1.85; margin-bottom:1.25rem;">
-          وكيل الذكاء الاصطناعي نظام برمجي يستطيع إدراك بيئته، والتفكير في المشكلة، وتنفيذ إجراءات لتحقيق هدف، دون حاجة لإنسان يوجّه كل خطوة. على عكس روبوت المحادثة الذي ينتظر الأسئلة ويجيب عنها واحداً تلو الآخر، يُعطى الوكيل مهمة ويكتشف بنفسه كيف ينجزها: ما المعلومات التي يحتاجها، وأي أدوات يستدعي، وبأي ترتيب، وكيف يتعامل مع ما يعود إليه.
-        </p>
-        <p style="color:#42474e; font-size:1.0625rem; line-height:1.85;">
-          الفرق العملي كبير. اطلبوا من روبوت محادثة "اعثر على أفضل 20 عميلاً محتملاً لدينا، وتحقق من آخر تحديثاتهم على LinkedIn، وصِغ رسائل تواصل مخصصة"، وستحصلون على قائمة مهام كرد. أعطوا نفس المهمة لوكيل ذكاء اصطناعي مبني جيداً، فيبحث عن العملاء المحتملين، ويقرأ بيانات LinkedIn، ويصيغ 20 رسالة مخصصة، ويضعها في نظام CRM جاهزة للمراجعة. الوكيل يتولى العمل، وأنتم تتولون القرارات التي تحتاج تقديركم فعلاً.
-        </p>
-      </div>
-      <div class="explain-img-wrap">
-        <img src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=800&q=80&auto=format&fit=crop" alt="فريق في دبي يراجع قائمة مهام وكيل ذكاء اصطناعي على حاسوب محمول" loading="lazy" width="800" height="600" />
-      </div>
-    </div>
-    <p style="color:#42474e; font-size:1.0625rem; line-height:1.85; max-width:800px; margin:2rem auto 0;">
-      بالنسبة للشركات، هذه الفجوة في القدرات هائلة. في معظم الشركات، يقضي الموظفون 20 إلى 40 بالمئة من وقتهم في مهام منظمة ومتكررة ومدعومة بالأدوات: توجيه الرسائل، وتحديث السجلات، ونقل البيانات من نظام لآخر، والجدولة، والمتابعات، والمراقبة. هذه بالضبط المهام التي صُمم لها وكلاء الذكاء الاصطناعي. تشغيل الوكلاء على هذا النوع من سير العمل لا يقلل عدد الموظفين، بل يفرّغ فريقكم للعمل الذي يعتمد على التقدير والعلاقات ويحتاج إنساناً فعلاً.
-    </p>
-  </div>
-</section>
-
-<!-- AGENT DEMO TABS -->
-<section class="section" style="background:#e7eeff;" aria-labelledby="demo-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="demo-heading">شاهدوا وكيلاً أثناء العمل</h2>
-      <p style="color:#42474e; font-size:1.0625rem;">اختاروا دوراً أدناه لتروا ما يفعله الوكيل فعلياً، خطوة بخطوة، من لحظة استلام المهمة حتى لحظة تسليم النتيجة.</p>
-    </div>
-    <div class="bento-grid bento-grid-3">
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="trending_up"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.75rem;">المبيعات والتواصل</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.625rem;"><strong>المهمة المستلمة:</strong> "اعثر على 20 عميلاً محتملاً مهتماً في قطاع العقارات وصِغ رسائل تواصل مخصصة."</p>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.625rem;"><strong>ما ينفذه الوكيل:</strong> يسحب جهات الاتصال المطابقة من نظام CRM، ويتحقق من آخر نشاط لكل منها على LinkedIn، ويصيغ رسالة مخصصة تشير إلى أمر محدد يخص كل عميل محتمل.</p>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;"><strong>النتيجة المسلّمة:</strong> 20 رسالة مصاغة في نظام CRM، جاهزة ليراجعها مندوب المبيعات ويرسلها.</p>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="manage_search"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.75rem;">البحث والتحليل</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.625rem;"><strong>المهمة المستلمة:</strong> "لخّص ما غيّره أكبر 5 منافسين لنا في أسعارهم هذا الربع."</p>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.625rem;"><strong>ما ينفذه الوكيل:</strong> يبحث في المصادر العامة، ويقرأ صفحات الأسعار والتغطية الصحفية، ويتحقق من التواريخ، وينظم النتائج حسب كل منافس.</p>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;"><strong>النتيجة المسلّمة:</strong> تقرير منظم من صفحة واحدة مع ذكر المصادر، يُسلَّم خلال دقائق.</p>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="support_agent"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.75rem;">خدمة العملاء</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.625rem;"><strong>المهمة المستلمة:</strong> عميل يرسل بريداً يسأل أين طلبه وهل ما زال بالإمكان تعديله.</p>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.625rem;"><strong>ما ينفذه الوكيل:</strong> يبحث عن حالة الطلب، ويتحقق مما إذا كان قد شُحن، ويرد بالإجابة، أو بتأكيد التعديل إذا كان ما زال ممكناً.</p>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;"><strong>النتيجة المسلّمة:</strong> يحصل العميل على إجابة خلال ثوانٍ، في أي وقت من اليوم.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- AGENT TYPES -->
-<section id="agent-types" class="section" aria-labelledby="agents-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="agents-heading">أنواع وكلاء الذكاء الاصطناعي التي نبنيها</h2>
-      <p style="color:#42474e; font-size:1.0625rem;">أمثلة شائعة، وليست قائمة ثابتة. كل وكيل مبني خصيصاً لحالتكم، ومدرَّب على سياقكم، ومربوط بأدواتكم الحالية. إذا لم تندرج فكرتكم تحت أي منها، أحضروها إلينا.</p>
-    </div>
-    <div class="bento-grid bento-grid-3">
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="trending_up"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">وكلاء المبيعات والتواصل</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;">يبحث عن العملاء المحتملين، ويخصص رسائل التواصل، ويرسل المتابعات، ويحدّث نظام CRM، ويتولى مئات المحادثات في وقت واحد.</p>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="manage_search"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">وكلاء البحث والتحليل</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;">يبحث في الويب، ويقرأ المستندات، ويجمع النتائج، ويسلّم تقارير منظمة. ساعات من البحث تُنجز في دقائق.</p>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="support_agent"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">وكلاء خدمة العملاء</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;">يتولى الدعم من المستوى الأول والثاني باستقلالية: يتحقق من حالة الطلبات، ويعالج المبالغ المستردة، ويصعّد الحالات الاستثنائية، ولا يترك عميلاً ينتظر أبداً.</p>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="calendar_month"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">وكلاء الجدولة والعمليات</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;">ينسّق التقاويم، ويحجز الاجتماعات، ويدير المواعيد المتاحة، ويتولى الترتيبات اللوجستية، فيحرر فريقكم من التنسيق المتبادل الذي لا ينتهي.</p>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="gavel"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">وكلاء الامتثال والمراقبة</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;">يراقب البيانات، ويرصد الحالات غير الطبيعية، ويراجع المستندات للتحقق من الالتزام بالسياسات، وينبّه الأشخاص المعنيين، باستمرار ودون تعب.</p>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="build_circle"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">سير عمل وكيلي مخصص</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0;">أنظمة متعددة الوكلاء يتعاون فيها وكلاء متخصصون: أحدهم يبحث، وآخر يكتب، وثالث يراجع، ورابع ينشر، وينسّق بينهم جميعاً وكيل منظِّم.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- INDUSTRY APPLICATIONS -->
-<section class="section" style="background:#f0f3ff;" aria-labelledby="industries-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="industries-heading">وكلاء الذكاء الاصطناعي أثناء العمل: تطبيقات حسب القطاع</h2>
-      <p style="color:#42474e; font-size:1.0625rem;">في كل قطاع سير عمل متكرر وكثيف يستطيع الوكلاء تولّيه. إليكم أمثلة محددة على كيفية تشغيل الشركات في قطاعات مختلفة للوكلاء اليوم.</p>
-    </div>
-    <div style="border-radius:24px; overflow:hidden; margin-bottom:3rem; box-shadow:0 24px 56px rgba(0,59,92,0.10);">
-      <img src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=1200&q=60&auto=format&fit=crop" alt="فريق عمليات يراجع سير عمل الوكلاء في اجتماع تخطيط" loading="lazy" width="1200" height="380" style="width:100%; height:clamp(200px, 30vw, 380px); object-fit:cover; display:block;" />
-    </div>
-    <div class="builds-grid">
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="real_estate_agent"></span></div>
-        <h3>العقارات</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7;">يؤهل الوكلاء العملاء المحتملين الواردين، ويبحثون عن العقارات وفق معايير المشترين، ويرسلون تنبيهات العروض، ويجدولون المعاينات، ويتابعون مع العملاء المحتملين بالوتيرة المناسبة تماماً، دون أي جهد يدوي من وسطائكم.</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="storefront"></span></div>
-        <h3>التجارة الإلكترونية والتجزئة</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7;">وكلاء خدمة العملاء يتولون حالة الطلبات والمرتجعات وأسئلة المنتجات على مدار الساعة. ووكلاء مراقبة المخزون ينبّهون عند انخفاضه ويطلقون سير عمل إعادة الطلب. ووكلاء تحليل الأسعار يتابعون المنافسين ويعدّلون توصيات التسعير.</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="local_shipping"></span></div>
-        <h3>اللوجستيات والعمليات</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7;">يراقب الوكلاء حالة الشحنات عبر شركات النقل، ويتواصلون مع العملاء استباقياً عند حدوث تأخير، ويحدّثون الأنظمة الداخلية، ولا يصعّدون الاستثناءات إلى فريق العمليات إلا عندما يكون التدخل البشري ضرورياً فعلاً.</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="hotel"></span></div>
-        <h3>الضيافة</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7;">وكلاء الحجز يتولون سير العمل من الاستفسار إلى التأكيد، ويجيبون عن أسئلة المنشأة، ويتحققون من التوفر، ويرسلون رسائل مخصصة قبل الوصول، فيخففون العبء عن مكتب الاستقبال دون المساس بجودة الخدمة.</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="account_balance"></span></div>
-        <h3>المالية والخدمات المهنية</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7;">وكلاء البحث يسحبون البيانات المالية، ويحللون إفصاحات الشركات، ويعدّون مذكرات الاستثمار. ووكلاء الامتثال يراقبون المستندات وينبّهون إلى مخالفات السياسات. ووكلاء استقبال العملاء يجمعون بيانات العملاء ويجرون فحوصات الخلفية، فيتفرغ فريقكم لبناء العلاقات واتخاذ القرارات التقديرية.</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="health_and_safety"></span></div>
-        <h3>الرعاية الصحية والعيادات</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7;">وكلاء جدولة المواعيد يديرون الحجز وإعادة الجدولة والتذكيرات. والوكلاء الإداريون يتولون أوراق الموافقة المسبقة من التأمين. ووكلاء متابعة المرضى يرسلون تعليمات الخروج ويجمعون ملاحظات ما بعد الزيارة تلقائياً.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- HOW AGENTS WORK -->
-<section class="section" style="background:#e7eeff;" aria-labelledby="how-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="how-heading">كيف نبني وكيلكم وننشره</h2>
-    </div>
-    <div style="border-radius:20px; overflow:hidden; margin-bottom:2.5rem; box-shadow:0 20px 48px rgba(0,59,92,0.10);">
-      <img src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1200&q=80&auto=format&fit=crop" alt="متجر ملابس مع صفوف من البضائع" loading="lazy" width="1200" height="320" style="width:100%; height:clamp(180px, 26vw, 320px); object-fit:cover; display:block;" />
-    </div>
-    <ProcessSteps steps={processSteps} />
-  </div>
-</section>
-
-
+<!-- CONTENT: SEO-approved copy, rendered verbatim -->
+<ServiceContent html={pageContent.bodyHtml}>
 <!-- FAQ -->
-<section class="section" style="background:#f9f9ff;" aria-labelledby="faq-heading">
+<section class="section" aria-labelledby="faq-heading">
   <div class="container" style="max-width:720px;">
     <div class="section-header">
-      <h2 id="faq-heading">الأسئلة الشائعة</h2>
+      <h2 id="faq-heading">{pageContent.faqTitle}</h2>
     </div>
     <FaqAccordion items={faqItems} />
   </div>
 </section>
-
-<!-- MORE RESOURCES -->
-<section class="section" aria-labelledby="more-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="more-heading">المزيد من موارد وكلاء الذكاء الاصطناعي</h2>
-      <p style="color:#42474e; font-size:1.0625rem;">استكشفوا الوكلاء حسب الموقع، أو حالة الاستخدام، أو المنصات التي نبني عليها.</p>
-    </div>
-
-    <h3 style="font-size:1rem; font-weight:700; color:#00253b; margin:0 0 1rem;">حسب الموقع</h3>
-    <div class="bento-grid bento-grid-3" style="margin-bottom:2.5rem;">
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="location_city"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">وكلاء الذكاء الاصطناعي في دبي</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">تطوير وكلاء لشركات المناطق الحرة والبر الرئيسي في دبي، من مقرنا في دبي.</p>
-        <a href="/ar/services/ai-agents/dubai" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن وكلاء الذكاء الاصطناعي في دبي</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="location_city"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">وكلاء الذكاء الاصطناعي في أبوظبي</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">تطوير وكلاء للجهات الحكومية وشبه الحكومية والمؤسسات المرتبطة بسوق أبوظبي العالمي.</p>
-        <a href="/ar/services/ai-agents/abu-dhabi" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن وكلاء الذكاء الاصطناعي في أبوظبي</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-    </div>
-
-    <h3 style="font-size:1rem; font-weight:700; color:#00253b; margin:0 0 1rem;">حسب حالة الاستخدام</h3>
-    <div class="bento-grid bento-grid-3" style="margin-bottom:2.5rem;">
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="home_work"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">العقارات</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">وكلاء لتأهيل العملاء المحتملين، ومطابقة العقارات، وجدولة المعاينات، والمتابعة.</p>
-        <a href="/ar/services/ai-agents/for-real-estate" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن العقارات</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="call"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">الوكلاء الصوتيون</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">وكلاء للمكالمات الواردة والصادرة يجيبون ويحجزون ويتابعون عبر الهاتف.</p>
-        <a href="/ar/services/ai-agents/voice-agents" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن الوكلاء الصوتيون</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="support_agent"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">دعم العملاء</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">أتمتة الدعم من المستوى الأول والثاني مع الربط بـ Zendesk أو Intercom أو Freshdesk.</p>
-        <a href="/ar/services/ai-agents/customer-support" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن دعم العملاء</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="trending_up"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">المبيعات والتسويق</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">وكلاء للبحث عن العملاء المحتملين، والتواصل المخصص، والمتابعة، وتحديث نظام CRM.</p>
-        <a href="/ar/services/ai-agents/sales" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن المبيعات والتسويق</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="lightbulb"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">أمثلة وحالات استخدام</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">مجموعة واسعة من أمثلة الوكلاء الحقيقية حسب الوظيفة، إضافة إلى فرق الوكلاء والمساعدين الشخصيين.</p>
-        <a href="/ar/services/ai-agents/use-cases" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن أمثلة وحالات استخدام</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-    </div>
-
-    <h3 style="font-size:1rem; font-weight:700; color:#00253b; margin:0 0 1rem;">تعلّموا المزيد</h3>
-    <div class="bento-grid bento-grid-3">
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="work_history"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">الوكالات</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">ما الذي تبحثون عنه في شركة تطوير وكلاء ذكاء اصطناعي، وما دور مهندس بنية الوكلاء.</p>
-        <a href="/ar/services/ai-agents/agencies" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن الوكالات</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="build_circle"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">مراحل التطوير</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">كيف نحدد نطاق الوكيل ونصمم بنيته ونبنيه وننشره، للمقيّم التقني.</p>
-        <a href="/ar/services/ai-agents/development" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن مراحل التطوير</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="schema"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">القوالب</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">نماذج مخططات وكلاء حسب حالة الاستخدام، ولماذا يتفوق البناء المخصص على القالب العام.</p>
-        <a href="/ar/services/ai-agents/templates" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن القوالب</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="compare_arrows"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">مقارنة بالذكاء الاصطناعي الوكيلي</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">ماذا يعني "وكيل الذكاء الاصطناعي" و"الذكاء الاصطناعي الوكيلي" فعلاً، وكيف تعرفون أيهما تحتاجون.</p>
-        <a href="/ar/services/ai-agents/vs-agentic-ai" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن مقارنة بالذكاء الاصطناعي الوكيلي</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="architecture"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">البنية</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">أنماط التنسيق، والأطر، واختيار النماذج اللغوية، والأمان، والحوكمة.</p>
-        <a href="/ar/services/ai-agents/architecture" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن البنية</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-      <div class="value-card">
-        <div class="service-icon"><span class="material-symbols-outlined" aria-hidden="true" data-icon="build"></span></div>
-        <h3 style="font-size:1.0625rem; font-weight:700; margin-bottom:0.625rem;">الأدوات التي نبني بها</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin:0 0 1rem;">Gumloop وLindy وPipedream وn8n وSalesforce Agentforce: فيمَ يتفوق كل منها.</p>
-        <a href="/ar/services/ai-agents/tools" class="learn-link">اعرفوا المزيد<span class="sr-only"> عن الأدوات التي نبني بها</span> <span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;direction:ltr;transform:scaleX(-1);" data-icon="arrow_forward"></span></a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- FINAL CTA -->
-<section class="section-sm" aria-label="دعوة للتواصل">
-  <div class="container">
-    <div class="cta-band">
-      <div style="position:relative; z-index:1; text-align:center;">
-        <h2 style="font-size:clamp(1.75rem,3vw,2.5rem); margin-bottom:1rem;">هل أنتم مستعدون لنشر أول وكيل ذكاء اصطناعي لديكم؟</h2>
-        <p style="font-size:1.125rem; max-width:36rem; margin:0 auto 2rem; line-height:1.7;">أخبرونا بما تريدون أتمتته. كوكالة ذكاء اصطناعي في دبي، سنصمم وكيلاً يتولاه ونريكم بالضبط كيف يعمل قبل أن نبنيه.</p>
-        <div class="cta-trust-badges">
-          <span class="cta-trust-badge">✓ مجاني 100%</span>
-          <span class="cta-trust-badge">✓ دون أي التزام</span>
-          <span class="cta-trust-badge">✓ ضمان الاسترداد</span>
-        </div>
-        <button data-action="openModal:this" data-source="ar_agents_cta" class="btn-primary" style="font-size:1.125rem; padding:1.125rem 2.75rem;">احجزوا مكالمة اكتشاف مجانية</button>
-      </div>
-    </div>
-  </div>
-</section>
+</ServiceContent>
 
 <script type="application/ld+json">
 {
@@ -393,14 +90,3 @@ Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalida
 </script>
 
 </ArBaseLayout>
-
-<style>
-.icon-box { width:48px; height:48px; border-radius:14px; background:rgba(0,227,253,0.12); border:1px solid rgba(0,227,253,0.25); display:flex; align-items:center; justify-content:center; margin-bottom:1rem; }
-.builds-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; }
-.explain-split { display:grid; grid-template-columns:1.3fr 1fr; gap:3rem; align-items:center; max-width:1080px; margin:0 auto; }
-.explain-img-wrap { border-radius:20px; overflow:hidden; box-shadow:0 20px 48px rgba(0,59,92,0.12); }
-.explain-img-wrap img { width:100%; height:100%; object-fit:cover; display:block; min-height:280px; }
-.value-card { display:flex; flex-direction:column; }
-@media(max-width:900px) { .builds-grid { grid-template-columns:1fr 1fr; } .process-grid { grid-template-columns:1fr 1fr; } .process-connector { display:none; } .explain-split { grid-template-columns:1fr; } .explain-img-wrap img { min-height:220px; } }
-@media(max-width:600px) { .builds-grid { grid-template-columns:1fr; } }
-</style>

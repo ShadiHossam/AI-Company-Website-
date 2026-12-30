@@ -253,8 +253,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "أمن وكلاء الذكاء الاصطناعي للشركات في الإمارات: التهديدات الحقيقية، وضوابط الحماية التي تنجح فعلاً، واختبار الاختراق قبل الإطلاق، وقائمة تحقق أمنية قبل الإطلاق."
   },
   "/ar/services/ai-agents": {
-    "title": "وكلاء الذكاء الاصطناعي والأنظمة الوكيلية للشركات في الإمارات",
-    "description": "ذكاء اصطناعي لا يكتفي بالإجابة، بل ينفذ. كوكالة ذكاء اصطناعي في دبي، نبني وكلاء مستقلين للشركات في الإمارات يستدلون ويقررون وينفذون."
+    "title": "وكلاء الذكاء الاصطناعي للشركات في الإمارات",
+    "description": "وكلاء الذكاء الاصطناعي من Lenoo AI ينفّذون مهام المبيعات والدعم والعمليات داخل أنظمتكم، بموافقة موظف على الخطوات الحساسة، مع اختبار بالعربية ودعم 90 يوماً."
   },
   "/ar/services/ai-agents/abu-dhabi": {
     "title": "تطوير وكلاء الذكاء الاصطناعي في أبوظبي",
@@ -459,10 +459,6 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   "/ar/services/arabic-ai/voice-agents": {
     "title": "وكلاء صوت ثنائيو اللغة: متصلون عربي-إنجليزي في منتصف الجملة",
     "description": "وكلاء صوت عربي-إنجليزي بالذكاء الاصطناعي للأعمال الإماراتية: كيف نتعامل مع متصلين يبدّلون اللغات في منتصف الجملة، بكشف فوري وتحويل بشري احتياطي."
-  },
-  "/ar/services/claude-agent-builds": {
-    "title": "بناء وكلاء ذكاء اصطناعي مستقلين للشركات في الإمارات",
-    "description": "نحن وكالة ذكاء اصطناعي في دبي نبني وكلاء ذكاء اصطناعي جاهزين للإنتاج للشركات في الإمارات، مع ذاكرة واستخدام للأدوات واستدلال متعدد الخطوات."
   },
   "/ar/services/custom-ai-development": {
     "title": "تطوير ذكاء اصطناعي مخصص للشركات في الإمارات",
@@ -955,10 +951,6 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   "/services/arabic-ai/voice-agents": {
     "title": "Bilingual Voice Agents: Arabic-English Callers Mid-Sentence",
     "description": "Arabic-English AI voice agents for UAE businesses: how we handle callers who switch languages mid-sentence, with real-time detection and human fallback."
-  },
-  "/services/claude-agent-builds": {
-    "title": "Autonomous AI Agent Builds for UAE Businesses",
-    "description": "We're a Dubai AI agency building production-ready AI agents for UAE businesses, with memory, tool use, and multi-step reasoning built in."
   },
   "/services/custom-ai-development": {
     "title": "AI Development Company UAE | Custom AI",
