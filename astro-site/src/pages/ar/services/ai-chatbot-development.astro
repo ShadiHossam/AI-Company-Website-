@@ -1,20 +1,14 @@
 ---
 export const prerender = false;
 import ArBaseLayout from "../../../layouts/ArBaseLayout.astro";
-import { isReleased } from '../../../lib/arRollout';
 import FaqAccordion from "../../../components/FaqAccordion.astro";
-import StatStrip from "../../../components/StatStrip.astro";
 import PageHero from '../../../components/PageHero.astro';
-import Photo from '../../../components/Photo.astro';
+import ServiceContent from '../../../components/ServiceContent.astro';
+import pageContent from '../../../data/service-content/ar-ai-chatbot-development.json';
+import extraSchema from '../../../data/service-content/ar-ai-chatbot-development-extra.json';
 
-const faqItems = [
-  { question: "كم يستغرق إطلاق روبوت محادثة بالذكاء الاصطناعي في الإمارات؟", answer: "الروبوت أحادي الغرض (تأهيل العملاء المحتملين على الموقع أو الأسئلة الشائعة) ينطلق عادةً خلال أسبوعين إلى أربعة أسابيع من البدء. وروبوت مبيعات واتساب المتكامل مع نظام إدارة العملاء والتقويم يستغرق عادةً أربعة إلى ستة أسابيع. أما البناء متعدد القنوات أو المدعوم بالصوت مع عدة تكاملات فقد يستغرق ثمانية أسابيع أو أكثر. العامل الأكثر تأثيراً ليس الذكاء الاصطناعي نفسه، بل سرعة فريقكم في توفير محتوى قاعدة المعارف وإرشادات صوت العلامة وصلاحيات الأنظمة التي يعتمد عليها البناء." },
-  { question: "هل يستطيع روبوت المحادثة التعامل فعلاً مع العربية، بما فيها اللهجة الخليجية؟", answer: "نماذج اللغة الحديثة تتعامل جيداً مع العربية الفصحى، وتتحسن باستمرار في أنماط اللهجة الخليجية الشائعة في الطلبات اليومية. الجودة ليست مطابقة للإنجليزية بعد، لذلك نختبر الروبوت أثناء البناء على صياغات العملاء الحقيقية باللهجة المستهدفة، لا على العربية الرسمية فقط، ونضع نطاقاً واضحاً لما يجيب عنه بثقة ومتى يحوّل إلى شخص." },
-  { question: "هل يستطيع روبوت المحادثة حجز المواعيد فعلاً، أم أنه يتحدث فقط؟", answer: "يعتمد ذلك كلياً على طريقة البناء، وهذه أكبر فجوة بين روبوت محادثة حقيقي وروبوت بنص ثابت. الروبوت المبني جيداً يتحقق من التوافر الحي في التقويم، ويحجز الموعد، ويرسل تأكيداً، ويستطيع إعادة الجدولة أو الإلغاء عند الطلب. وإذا كان العرض التوضيحي لدى المورد يُظهر المحادثة فقط ولا يلمس تقويمكم أو نظام إدارة العملاء، فاسألوا مباشرة إن كان الحجز مشمولاً أم إضافة." },
-  { question: "من يملك روبوت المحادثة وبياناته بعد الإطلاق؟", answer: "يجب أن تملكوه أنتم. قبل التوقيع مع أي مطوّر، تأكدوا كتابياً أنكم تملكون سجلات المحادثات، وإعدادات المسارات الأساسية، ومحتوى قاعدة المعارف، وأنكم تستطيعون تصديرها أو نقلها إذا غيرتم المزود لاحقاً. نحن نبني على بنية تحتية يتحكم بها العميل، لا على منصة مغلقة تربط الحساب بنا." },
-];
-
-Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+// FAQ: SEO-approved copy (src/data/service-content).
+const faqItems = pageContent.faq.map(({ question, answer }) => ({ question, answer }));
 
 const ldJson = [
   {
@@ -38,232 +32,42 @@ const ldJson = [
     ]
   }
 ];
+
+Astro.response.headers.set('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
 ---
 
 <ArBaseLayout
-  title="تطوير روبوتات المحادثة بالذكاء الاصطناعي في الإمارات: دليل المشتري"
-  description="تطوير روبوتات المحادثة بالذكاء الاصطناعي في الإمارات: كم يكلف البناء الحقيقي، والأنواع الستة التي تشتريها الشركات فعلاً، وكيف تقيّمون شريك التطوير قبل التوقيع."
+  title="شات بوت خدمة العملاء للشركات في الإمارات | Lenoo AI"
+  description="شات بوت خدمة العملاء من Lenoo AI يجيب من محتواكم، ويحجز، ويسجل العميل في أنظمتكم، بالعربية والإنجليزية، ويحوّل الحالات الصعبة إلى موظف مع الملخص."
   canonicalPath="/ar/services/ai-chatbot-development"
   enPath="/services/ai-chatbot-development"
   ogImage="/assets/og-home.jpg"
   ldJson={ldJson}
+  extraSchema={extraSchema}
 >
 
 <PageHero image={{ src: "https://images.unsplash.com/photo-1531482615713-2afd69097998?w=1600&q=80&auto=format&fit=crop", alt: "فريق يراجع واجهة محادثة على حاسوب محمول في مكتب في دبي", position: "center 45%" }}>
   <div style="display:inline-flex;align-items:center;gap:4px;background:rgba(0,227,253,0.12);border:1px solid rgba(0,227,253,0.28);border-radius:100px;padding:6px 16px;color:#a8f2ff;font-size:0.875rem;font-weight:600;margin-bottom:1.5rem;" aria-label="مسار التصفح"><a href="/ar" style="color:inherit;text-decoration:none;opacity:0.65;">الرئيسية</a><span style="opacity:0.4;padding:0 4px;"> / </span><a href="/ar/services" style="color:inherit;text-decoration:none;opacity:0.65;">الخدمات</a><span style="opacity:0.4;padding:0 4px;"> / </span>تطوير روبوتات المحادثة</div>
-  <h1>تطوير روبوتات المحادثة بالذكاء الاصطناعي في الإمارات<span class="h1-sep">: </span><br><span class="gradient-text">دليل المشتري الكامل</span></h1>
-  <p style="color:rgba(255,255,255,0.72); font-size:1.0625rem; max-width:680px; margin:1.5rem auto 2rem; line-height:1.8;">كل ما يحتاج صاحب العمل في الإمارات إلى معرفته قبل طلب روبوت محادثة: الأنواع الستة التي تستحق الشراء فعلاً، وما يتضمنه البناء الحقيقي، والتكاليف الواقعية، والأسئلة التي تميّز شريك تطوير جاداً عن بائع قوالب.</p>
+  <h1>{pageContent.h1}</h1>
+  <Fragment set:html={pageContent.updatedHtml} />
+  <p style="color:rgba(255,255,255,0.72); font-size:1.0625rem; max-width:680px; margin:1.5rem auto 2rem; line-height:1.8;">{pageContent.heroText}</p>
   <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
-    <button data-action="openModal:this" data-source="ar_ai-chatbot-development_hero" class="btn-primary">احجزوا مكالمة مجانية لتحديد نطاق روبوت المحادثة</button>
-    <a href="#chatbot-types" class="btn-outline">شاهدوا الأنواع الستة ↓</a>
-  </div>
-
-  <div slot="stats">
-    <StatStrip stats={[
-      { value: "9×", caption: "احتمال أعلى للتحويل عند التواصل مع العميل المحتمل خلال 5 دقائق، لا 30 (MIT)" },
-      { value: "6", caption: "أنواع مختلفة من روبوتات المحادثة تشتريها الشركات في الإمارات فعلاً، لا روبوت عام واحد" },
-      { value: "24/7", caption: "تغطية يضيفها روبوت المحادثة خارج ساعات عمل فريقكم" },
-    ]} />
+    <button data-action="openModal:this" data-source="ar_ai-chatbot-development_hero" class="btn-primary">احجزوا مكالمة اكتشاف مجانية</button>
+    <a href="#ix-ar-chatbot-jobs" class="btn-outline">شاهدوا مهام الشات بوت ↓</a>
   </div>
 </PageHero>
 
-<!-- WHAT AI CHATBOT MEANS IN 2026 -->
-<section class="section" aria-labelledby="means-heading">
-  <div class="container">
-    <div class="split-grid">
-      <div>
-        <h2 id="means-heading" style="margin-bottom:1.5rem;">ما الذي يعنيه «روبوت المحادثة بالذكاء الاصطناعي» فعلاً في 2026</h2>
-        <p style="color:#42474e; font-size:1.0625rem; line-height:1.85; margin-bottom:1.25rem;"><strong>ليس الروبوت ذا النص الثابت الذي تتخيلونه.</strong> إذا كانت صورة روبوت المحادثة في أذهانكم شجرة قرارات من الأزرار، «اكتب 1 للمبيعات، 2 للدعم»، فذلك روبوت بنص ثابت، وهو منتج مختلف تماماً. الروبوت ذو النص الثابت لا يتبع إلا الفروع التي كتبها أحدهم مسبقاً. أما روبوت المحادثة بالذكاء الاصطناعي، المبني على نموذج لغوي، فيقرأ ما كتبه العميل فعلاً، ويفهم القصد حتى لو صيغ بطريقة غريبة أو بخليط من العربية والإنجليزية، ويرد بجملة عادية لا بقائمة.</p>
-        <p style="color:#42474e; font-size:1.0625rem; line-height:1.85; margin-bottom:1.25rem;"><strong>وهو أيضاً ليس نفس «وكيل الذكاء الاصطناعي».</strong> المصطلحان يُستخدمان بتساهل في عروض البيع، لذلك يستحق الأمر الدقة: روبوت المحادثة يدير محادثة ويجيب عنها أو يوجهها. أما الوكيل فيذهب أبعد، إذ ينفذ إجراءات عبر الأنظمة بمبادرة منه: يراجع ثلاث أدوات مختلفة قبل الإجابة، ويقرر أي مسار عمل يطلقه، ويتابع دون أن يُطلب منه مجدداً. معظم الشركات التي تبحث عن «روبوت محادثة بالذكاء الاصطناعي» تريد فعلاً روبوت محادثة مع بعض قدرات الوكيل: احجز هذا الموعد، ابحث عن ذلك الطلب، وهذا نطاق معقول وقابل للبناء.</p>
-        <p style="color:#42474e; font-size:1.0625rem; line-height:1.85;">معرفة هذا الفرق مهمة عند تقييم الموردين، لأن وصف «روبوت محادثة بالذكاء الاصطناعي» يُلصق بمنتجات تتراوح بين نافذة أسئلة شائعة ثابتة ملفوفة بنموذج لغوي، ونظام متكامل بالكامل يقرأ تقويمكم ويكتب في نظام إدارة العملاء ويسلّم العملاء المهتمين إلى مندوب مبيعات في منتصف المحادثة. فرق السعر بين الاثنين كبير، والمورد الذي لا يسأل عما تحتاجونه فعلاً يبيعكم الأرخص افتراضياً.</p>
-      </div>
-      <div class="split-media">
-        <Photo src="https://images.pexels.com/photos/10376167/pexels-photo-10376167.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="شخص يحمل هاتفاً عليه محادثة مفتوحة" loading="lazy" width="800" height="600" />
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- 6 CHATBOT TYPES -->
-<section id="chatbot-types" class="section" style="background:#e7eeff;" aria-labelledby="types-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="types-heading">أنواع روبوتات المحادثة الستة التي تشتريها الشركات في الإمارات فعلاً</h2>
-      <p>كل مشروع روبوت محادثة تقريباً في هذا السوق يقع في إحدى هذه الفئات الست. معرفة ما تحتاجونه منها قبل التحدث مع مورد تبقي المحادثة مركزة وعرض السعر صادقاً.</p>
-    </div>
-    <div class="apps-grid">
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="language"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.5rem;">روبوت تأهيل العملاء على الموقع</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.75rem;">يعمل على موقعكم، ويفتح محادثة مع الزوار، ويطرح نفس أسئلة التأهيل التي يطرحها مندوب المبيعات: الميزانية، والإطار الزمني، والحاجة. ويوجه المؤهلين إلى فريقكم بدلاً من تركهم يملؤون نموذجاً لن يراجعه أحد حتى الغد.</p>
-        <p style="font-size:0.8125rem; font-weight:600; color:#006875;">العملاء المحتملون الذين يُتواصل معهم خلال 5 دقائق أعلى احتمالاً للتحويل بـ 9 مرات (MIT)</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="chat"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.5rem;">روبوت مبيعات واتساب</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.75rem;">يعمل داخل واتساب، حيث يوجد معظم عملائكم أصلاً. يجيب عن أسئلة المنتجات، ويرسل الكتالوجات، ويجمع تفاصيل الطلبات، ويدفع المحادثات المؤهلة إلى مندوب مبيعات دون أن يضطر العميل لمغادرة التطبيق.</p>
-        <p style="font-size:0.8125rem; font-weight:600; color:#006875;">القناة الأقل احتكاكاً ليرد عليها العميل في الإمارات فعلاً</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="support_agent"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.5rem;">روبوت الدعم والأسئلة الشائعة</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.75rem;">يجيب عن الأسئلة التي يُسأل عنها فريق الدعم خمسين مرة أسبوعياً، خلال ثوانٍ بدلاً من طابور تذاكر. مدرَّب على وثائق المساعدة وسياساتكم الفعلية، ويسلّم أي أمر غير معتاد فعلاً إلى شخص مباشرة.</p>
-        <p style="font-size:0.8125rem; font-weight:600; color:#006875;">يقلل حجم التذاكر المتكررة فيتولى موظفو الدعم الحالات التي تحتاج تقديراً</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="psychology"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.5rem;">روبوت المعرفة الداخلية</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.75rem;">ليس موجهاً للعملاء إطلاقاً. يعمل داخل Slack أو Teams أو تبويب في المتصفح، ويجيب عن أسئلة الموظفين حول السياسات أو الإجراءات أو المنتجات بالبحث في مستنداتكم الداخلية، فيتوقف الناس عن مراسلة الزميل الوحيد الذي «يعرف كل شيء».</p>
-        <p style="font-size:0.8125rem; font-weight:600; color:#006875;">يقلل الوقت الذي يقضيه الموظفون في البحث عن إجابات موجودة أصلاً في مكان ما</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="event"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.5rem;">روبوت الحجز والجدولة</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.75rem;">يتحقق من التوافر الفعلي في التقويم، ويحجز الموعد الذي يريده العميل، ويرسل التأكيدات والتذكيرات، ويعيد الجدولة عند الطلب. الفرق بينه وبين الروبوت العام أنه يكتب في تقويمكم فعلاً، لا يتحدث عن فعل ذلك فقط.</p>
-        <p style="font-size:0.8125rem; font-weight:600; color:#006875;">يقلل التغيب عبر التذكيرات التلقائية وسهولة إعادة الجدولة</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="record_voice_over"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.5rem;">روبوت هجين مدعوم بالصوت</h3>
-        <p style="color:#42474e; font-size:0.875rem; line-height:1.7; margin-bottom:0.75rem;">نفس المنطق الأساسي لروبوت المحادثة، ممتداً إلى المكالمات الهاتفية. المتصل وزائر الموقع يصلان إلى نفس قاعدة المعارف ونظام الحجز، فلا تتغير الإجابة حسب القناة التي يستخدمها الشخص.</p>
-        <p style="font-size:0.8125rem; font-weight:600; color:#006875;">قاعدة معارف واحدة، وإجابات متسقة عبر المحادثة والصوت</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- WHAT A REAL BUILD INCLUDES -->
-<section class="section" style="background:#f0f3ff;" aria-labelledby="build-heading">
-  <div class="container" style="max-width:840px;">
-    <div class="section-header">
-      <h2 id="build-heading">ما يتضمنه البناء الحقيقي</h2>
-      <p>روبوت المحادثة الذي يعمل فعلاً عملية، لا تثبيت إضافة. إليكم ما يجب أن يحدث بين «اتفقنا على التنفيذ» و«أصبح يعمل».</p>
-    </div>
-    <ol style="color:#42474e; font-size:1.0625rem; line-height:1.85; padding-inline-start:1.25rem; margin:0;">
-      <li style="margin-bottom:1rem;"><strong>الاستكشاف وتصميم المسارات.</strong> البناء السليم يبدأ برسم المحادثات الفعلية التي يجريها عملاؤكم اليوم، لا بقالب عام. ماذا يسألون أولاً، وأين يتعثرون، وكيف يبدو العميل المحتمل «المؤهل» لعملكم تحديداً. ويُصمم المسار حول ذلك، لا العكس.</li>
-      <li style="margin-bottom:1rem;"><strong>اختيار المنصة والنموذج.</strong> أي نموذج لغوي، وأي قناة (نافذة على الموقع، أو واتساب، أو كلاهما)، وأي منصة أساسية يعمل عليها الروبوت. هذا القرار يؤثر في التكلفة وجودة الردود وسهولة النقل لاحقاً، ويجب أن يُشرح لكم بلغة واضحة، لا أن يُفترض.</li>
-      <li style="margin-bottom:1rem;"><strong>التكامل مع نظام إدارة العملاء وواتساب والتقويم.</strong> هنا يذهب معظم الجهد الهندسي الحقيقي، وهنا تختصر كثير من الأبنية الرخيصة. ربط الروبوت بنظام إدارة العملاء الفعلي لديكم ليصل العملاء المحتملون حيث يعمل فريق المبيعات أصلاً، وبواجهة WhatsApp Business إن كانت هي القناة، وبتقويمكم ليكون الحجز حقيقياً لا محاكاة.</li>
-      <li style="margin-bottom:1rem;"><strong>الاختبار وضوابط الحماية.</strong> قبل أن يتحدث مع أي عميل حقيقي، يُختبر الروبوت على الحالات الحدّية: الرسائل الفظة، والأسئلة الخارجة عن الموضوع، ومحاولات جعله يقول ما لا ينبغي، والمحادثات باللهجة التي يستخدمها عملاؤكم فعلاً، لا عربية الكتب. وتحدد الضوابط بالضبط ما سيفعله وما لن يفعله.</li>
-      <li><strong>التسليم والتدريب.</strong> يجب أن تخرجوا وأنتم تملكون النظام. هذا يعني الوصول إلى المنصة، وشرحاً لكيفية تحديث قاعدة المعارف بأنفسكم، ومستنداً واضحاً يوضح ما يتولاه الروبوت، وما يصعّده، وكيف تغيرون سلوكه دون الاتصال بالمطوّر في كل مرة.</li>
-    </ol>
-  </div>
-</section>
-
-<!-- COST -->
-<section class="section" aria-labelledby="cost-heading">
-  <div class="container" style="max-width:840px;">
-    <div class="section-header">
-      <h2 id="cost-heading">كم يكلف في الإمارات</h2>
-    </div>
-    <h3 style="font-weight:700; font-size:1.125rem; color:#00253b; margin-bottom:0.75rem;">النطاقات حسب نوع الروبوت</h3>
-    <p style="color:#42474e; font-size:1.0625rem; line-height:1.85; margin-bottom:1.25rem;">التكلفة تتبع التعقيد أكثر بكثير مما تتبع «ذكاء» الروبوت. روبوت الدعم والأسئلة الشائعة الذي يجيب من قاعدة معارف موجودة هو الأرخص في هذه القائمة، لأنه لا يتطلب عمل تكامل: يقرأ المستندات ويرد. وروبوت مبيعات واتساب أو روبوت الحجز يكلف أكثر لأنه يحتاج إلى الكتابة في نظام إدارة العملاء أو التقويم بموثوقية، في الاتجاهين، دون أن يتعطل حين تغير أنظمتكم شيئاً من جهتها. أما الروبوت الهجين المدعوم بالصوت أو الروبوت الممتد عبر قنوات متعددة مع عدة تكاملات فيقع في أعلى النطاق، لأن كل نظام إضافي يلمسه شيء آخر يجب اختباره وصيانته.</p>
-    <p style="color:#42474e; font-size:1.0625rem; line-height:1.85; margin-bottom:1.25rem;">عاملان آخران يحركان الرقم أكثر مما يتوقع معظم المشترين: عدد اللغات واللهجات التي يحتاج أن يتعامل معها بثقة، وحجم المحتوى الحالي لديكم (كتالوجات المنتجات، والسياسات، والمحادثات السابقة) الذي يحتاج إلى تنظيم قبل تدريب الروبوت عليه. الشركة التي لديها وثائق مرتبة أصلاً تدفع أقل من شركة يضطر فيها المطوّر لبناء قاعدة المعارف من الصفر بمقابلة موظفيها.</p>
-    <p style="color:#42474e; font-size:1.0625rem; line-height:1.85;">للاطلاع على تفصيل كامل لما يحدد تسعير مشاريع الذكاء الاصطناعي في الإمارات، بما فيها بناء روبوتات المحادثة تحديداً، راجعوا {isReleased('/ar/pricing/ai-automation-cost') ? <a href="/ar/pricing/ai-automation-cost" style="color:#006875; font-weight:600;">دليل تكلفة الأتمتة بالذكاء الاصطناعي</a> : 'دليل تكلفة الأتمتة بالذكاء الاصطناعي'}. نحدد نطاق كل مشروع روبوت محادثة ونسعّره بعد مكالمة استكشافية بدلاً من نشر رقم ثابت يتجاهل ما يحتاجه عملكم فعلاً.</p>
-  </div>
-</section>
-
-<!-- BUILD VS BUY -->
-<section class="section" style="background:#e7eeff;" aria-labelledby="buyvbuild-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="buyvbuild-heading">البناء أم الشراء</h2>
-      <p>ثلاثة مسارات حقيقية للوصول إلى روبوت محادثة يعمل، وأين يميل كل منها إلى التعثر.</p>
-    </div>
-    <div class="bento-grid bento-grid-3">
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="apps"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.75rem;">روبوت منصة جاهزة</h3>
-        <p style="color:#42474e; font-size:0.9375rem; line-height:1.7;">منتج روبوت محادثة جاهز من مورد برمجيات كخدمة: سريع التشغيل، وأرخص تكلفة شهرية، ومناسب لحالة استخدام ضيقة مثل نافذة الأسئلة الشائعة. يقصر حين تحتاجون منطقاً حقيقياً لنظام إدارة العملاء أو مساراً لا يناسب قالب المنصة، لأنكم مقيدون بما بناه المورد.</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="construction"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.75rem;">بناء مخصص</h3>
-        <p style="color:#42474e; font-size:0.9375rem; line-height:1.7;">مبني خصيصاً لعملكم وأنظمتكم وأنماط لغة عملائكم الفعلية. تكلفته المبدئية أعلى من اشتراك منصة، لكن لا سقف لما يستطيع فعله، وأنتم تملكون النتيجة بدلاً من استئجار الوصول إلى منتج غيركم.</p>
-      </div>
-      <div class="card">
-        <div class="icon-box"><span class="material-symbols-outlined" aria-hidden="true" style="color:#006875; font-size:24px;" data-icon="handyman"></span></div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.75rem;">بدون برمجة</h3>
-        <p style="color:#42474e; font-size:0.9375rem; line-height:1.7;">أنتم أو فريق داخلي تجمعون الروبوت بأنفسكم باستخدام أداة بناء مسارات بدون برمجة. أقل تكلفة إن كان لديكم الوقت وشخص مستعد لتعلم الأداة، لكن عمل التكامل واختبار الضوابط وضبط اللهجة العربية لا تزال تحتاج ساعات حقيقية لا تختفي لمجرد غياب البرمجة.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- COMMON FAILURE POINTS -->
-<section class="section" aria-labelledby="fail-heading">
-  <div class="container">
-    <div class="section-header">
-      <h2 id="fail-heading">نقاط الفشل الشائعة</h2>
-      <p>نفس المشكلات الثلاث تظهر في كل شكوى تقريباً نسمعها من شركات بنت روبوت محادثة في مكان آخر.</p>
-    </div>
-    <div class="bento-grid bento-grid-3">
-      <div class="card">
-        <div class="num-circle">1</div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.75rem;">لا تحويل إلى شخص</h3>
-        <p style="color:#42474e; font-size:0.9375rem; line-height:1.7;">يواصل الروبوت محاولة الإجابة عن سؤال لا يستطيع التعامل معه بوضوح بدلاً من الاعتراف بذلك وتحويل العميل إلى شخص. هذه أسرع طريقة لتحويل عميل منزعج قليلاً إلى عميل غاضب فعلاً، وهي دائماً تقريباً خيار تصميمي لا قيد تقني.</p>
-      </div>
-      <div class="card">
-        <div class="num-circle">2</div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.75rem;">لا تعامل مع اللهجات العربية</h3>
-        <p style="color:#42474e; font-size:0.9375rem; line-height:1.7;">الروبوت المختبر على العربية الفصحى الرسمية فقط يتعثر كثيراً أمام الطريقة التي يكتب بها الناس اللهجة الخليجية يومياً، بما فيها الرسائل المختلطة بين العربية والإنجليزية. وإذا لم يختبره المورد أبداً على صياغات عملائكم الحقيقية، فافترضوا أن الأمر لم يُعالج.</p>
-      </div>
-      <div class="card">
-        <div class="num-circle">3</div>
-        <h3 style="font-weight:700; font-size:1.0625rem; color:#00253b; margin-bottom:0.75rem;">يتعطل في الحالات الحدّية</h3>
-        <p style="color:#42474e; font-size:0.9375rem; line-height:1.7;">العروض التوضيحية تبدو رائعة دائماً لأنها تتبع المسار المثالي. المهم هو كيف يتعامل الروبوت مع عميل يغير رأيه في منتصف المحادثة، أو يسأل سؤالين معاً، أو يكتب شيئاً خارج الموضوع تماماً. وإذا لم يُختبر على ذلك، فسيتعطل فيه أثناء التشغيل الفعلي.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- EVALUATING A PARTNER -->
-<section class="section" style="background:#f0f3ff;" aria-labelledby="eval-heading">
-  <div class="container" style="max-width:840px;">
-    <div class="section-header">
-      <h2 id="eval-heading">كيف تقيّمون شريك التطوير</h2>
-      <p>أسئلة اطرحوها قبل توقيع أي شيء.</p>
-    </div>
-    <ul style="color:#42474e; font-size:1.0625rem; line-height:1.9; padding-inline-start:1.25rem; margin:0;">
-      <li style="margin-bottom:0.75rem;">هل ستعرضون لي الروبوت وهو يتعامل مع محادثة محرجة فعلاً، لا نص العرض التوضيحي فقط؟</li>
-      <li style="margin-bottom:0.75rem;">هل يكتب في نظام إدارة العملاء والتقويم الفعليين لدي، أم يصف فعل ذلك في نموذج تجريبي فقط؟</li>
-      <li style="margin-bottom:0.75rem;">من يملك بيانات المحادثات وإعدادات المسارات بعد الإطلاق، كتابياً؟</li>
-      <li style="margin-bottom:0.75rem;">هل اختبرتموه على صياغات اللهجة الخليجية تحديداً، لا العربية الرسمية فقط؟</li>
-      <li style="margin-bottom:0.75rem;">ماذا يحدث حين لا يعرف الروبوت الإجابة، وهل أستطيع رؤية هذا السلوك؟</li>
-      <li>كم يكلف الدعم المستمر وتحديثات قاعدة المعارف بعد البناء الأولي، ومن المسؤول عنها؟</li>
-    </ul>
-  </div>
-</section>
-
+<!-- CONTENT: SEO-approved copy, rendered verbatim -->
+<ServiceContent html={pageContent.bodyHtml}>
 <!-- FAQ -->
 <section class="section" aria-labelledby="faq-heading">
   <div class="container" style="max-width:720px;">
     <div class="section-header">
-      <h2 id="faq-heading">أسئلة حول تطوير روبوتات المحادثة بالذكاء الاصطناعي</h2>
+      <h2 id="faq-heading">{pageContent.faqTitle}</h2>
     </div>
     <FaqAccordion schema items={faqItems} />
   </div>
 </section>
-
-<!-- FINAL CTA -->
-<div class="cta-band">
-  <div style="position:relative; z-index:1; text-align:center;">
-    <h2 style="font-size:clamp(1.75rem,3vw,2.5rem); margin-bottom:1rem;">احجزوا مكالمة مجانية لتحديد نطاق روبوت المحادثة</h2>
-    <p style="font-size:1.125rem; max-width:36rem; margin:0 auto 2rem; line-height:1.7;">أخبرونا أي من أنواع روبوتات المحادثة الستة يناسب عملكم، وسنرسم لكم بالضبط شكل البناء الحقيقي: التكاملات التي يحتاجها، وجدولاً زمنياً واقعياً، ونطاق تكلفة واضحاً. دون أي التزام.</p>
-    <div class="cta-trust-badges">
-      <span class="cta-trust-badge">✓ مجاني 100%</span>
-      <span class="cta-trust-badge">✓ دون أي التزام</span>
-      <span class="cta-trust-badge">✓ ضمان الاسترداد</span>
-    </div>
-    <button data-action="openModal:this" data-source="ar_ai-chatbot-development_cta" class="btn-primary" style="font-size:1.125rem; padding:1.125rem 2.75rem;">احجزوا مكالمة مجانية لتحديد نطاق روبوت المحادثة</button>
-  </div>
-</div>
+</ServiceContent>
 
 </ArBaseLayout>
-
-<style>
-.icon-box { width:48px; height:48px; border-radius:14px; background:rgba(0,227,253,0.12); border:1px solid rgba(0,227,253,0.25); display:flex; align-items:center; justify-content:center; margin-bottom:1rem; flex-shrink:0; }
-    .num-circle { width:48px; height:48px; border-radius:50%; background:rgba(0,227,253,0.12); border:1px solid rgba(0,227,253,0.25); display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; font-size:1.125rem; font-weight:800; color:#006875; }
-    .apps-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; }
-    @media(max-width:900px) { .apps-grid { grid-template-columns:1fr 1fr; } }
-    @media(max-width:600px) { .apps-grid { grid-template-columns:1fr; } }
-</style>

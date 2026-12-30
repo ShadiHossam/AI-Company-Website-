@@ -417,8 +417,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "تصمم وتبني Lenoo AI أتمتة Zapier للأعمال الإماراتية، تربط أدواتكم الحالية وتضيف طبقة ذكاء اصطناعي حيث تعجز المحفزات البسيطة."
   },
   "/ar/services/ai-chatbot-development": {
-    "title": "تطوير روبوتات المحادثة بالذكاء الاصطناعي في الإمارات: دليل المشتري",
-    "description": "تطوير روبوتات المحادثة بالذكاء الاصطناعي في الإمارات: كم يكلف البناء الحقيقي، والأنواع الستة التي تشتريها الشركات فعلاً، وكيف تقيّمون شريك التطوير قبل التوقيع."
+    "title": "شات بوت خدمة العملاء للشركات في الإمارات",
+    "description": "شات بوت خدمة العملاء من Lenoo AI يجيب من محتواكم، ويحجز، ويسجل العميل في أنظمتكم، بالعربية والإنجليزية، ويحوّل الحالات الصعبة إلى موظف مع الملخص."
   },
   "/ar/services/ai-compliance-uae": {
     "title": "امتثال الذكاء الاصطناعي في الإمارات: PDPL وإقامة البيانات",
@@ -769,8 +769,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "How Lenoo AI actually builds AI agents: scoping, architecture decisions, build and testing, and deployment, explained for a technical buyer."
   },
   "/services/ai-agents/dubai": {
-    "title": "AI Agent Development in Dubai",
-    "description": "AI agent development for Dubai businesses: autonomous agents that reason and act, built and supported by a Dubai-based team."
+    "title": "AI Agent Development Services in Dubai",
+    "description": "AI agent development services in Dubai: Lenoo AI builds agents for your CRM and WhatsApp, tests them in Arabic and English, and supports them for 90 days."
   },
   "/services/ai-agents/for-real-estate": {
     "title": "AI Agents for Real Estate",
