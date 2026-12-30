@@ -749,8 +749,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "AI agent security for UAE businesses: the real threats, guardrails that actually work, red teaming before launch, and a pre-launch security checklist."
   },
   "/services/ai-agents": {
-    "title": "AI Agents & Agentic Systems for UAE Businesses",
-    "description": "AI that doesn't just answer, it acts. As a Dubai AI agency, we build autonomous AI agents for UAE businesses that reason, decide, and execute."
+    "title": "AI Agents UAE | Custom Agents for Business",
+    "description": "AI agents UAE companies can control: Lenoo AI builds custom agents for support, sales and operations, with human approval, testing and 90-day support."
   },
   "/services/ai-agents/abu-dhabi": {
     "title": "AI Agent Development in Abu Dhabi",
@@ -773,8 +773,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "How Lenoo AI actually builds AI agents: scoping, architecture decisions, build and testing, and deployment, explained for a technical buyer."
   },
   "/services/ai-agents/dubai": {
-    "title": "AI Agent Development in Dubai",
-    "description": "AI agent development for Dubai businesses: autonomous agents that reason and act, built and supported by a Dubai-based team."
+    "title": "AI Agent Development Services in Dubai",
+    "description": "AI agent development services in Dubai: Lenoo AI builds agents for your CRM and WhatsApp, tests them in Arabic and English, and supports them for 90 days."
   },
   "/services/ai-agents/for-real-estate": {
     "title": "AI Agents for Real Estate",
@@ -941,8 +941,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "Data readiness for AI: the audit UAE SMEs should run before spending on any AI project. Where your data lives, quality, structure, governance, and volume."
   },
   "/services/ai-training": {
-    "title": "AI Training & Workshops for UAE Teams",
-    "description": "Hands-on AI training workshops from a Dubai AI agency serving teams across the UAE. Role-specific programs, on-site or remote, 100% satisfaction guarantee."
+    "title": "AI Training Dubai | Corporate Workshops",
+    "description": "AI training Dubai teams can use at work: Lenoo AI runs corporate workshops by role, in Arabic or English, on your own tasks, with a check-in after 30 days."
   },
   "/services/arabic-ai": {
     "title": "Arabic AI: Building Agents That Actually Speak Gulf Arabic",

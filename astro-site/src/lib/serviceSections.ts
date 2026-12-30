@@ -239,7 +239,14 @@ function renderSection(h2: Block, blocks: Block[], kind?: ListKind, photo?: Serv
 const wrap = (inner: string, cls = '') =>
   `<section class="svc-section${cls ? ` ${cls}` : ''}"><div class="container">${inner}</div></section>`;
 
+/** Newer SEO packages arrive with the svc-* sections in place and mark where the FAQ goes. */
+const FAQ_SLOT = '<!-- FAQ COMPONENT GOES HERE -->';
+
 export function layoutServiceBody(html: string, path: string, photo?: ServicePhoto): ServiceLayout {
+  if (html.includes(FAQ_SLOT)) {
+    const [main, cta] = html.split(FAQ_SLOT);
+    return { main, references: '', cta };
+  }
   const plan = PAGES[path] ?? { lists: {} };
   const intro: Block[] = [];
   const sections: { id: string; h2: Block; blocks: Block[] }[] = [];

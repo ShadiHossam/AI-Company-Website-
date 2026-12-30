@@ -28,6 +28,6 @@ describe('layoutServiceBody', () => {
 
   it.each(pages)('$f parses into complete blocks', ({ bodyHtml: body }) => {
     const joined = topLevelBlocks(body).map((b) => b.html).join('');
-    expect(joined.replace(/\s+/g, '')).toBe(body.replace(/\s+/g, ''));
+    expect(joined.replace(/\s+/g, '')).toBe(body.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ''));
   });
 });
