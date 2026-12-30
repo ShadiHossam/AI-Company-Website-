@@ -749,8 +749,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "AI agent security for UAE businesses: the real threats, guardrails that actually work, red teaming before launch, and a pre-launch security checklist."
   },
   "/services/ai-agents": {
-    "title": "AI Agents & Agentic Systems for UAE Businesses",
-    "description": "AI that doesn't just answer, it acts. As a Dubai AI agency, we build autonomous AI agents for UAE businesses that reason, decide, and execute."
+    "title": "AI Agents UAE | Custom Agents for Business",
+    "description": "AI agents UAE companies can control: Lenoo AI builds custom agents for support, sales and operations, with human approval, testing and 90-day support."
   },
   "/services/ai-agents/abu-dhabi": {
     "title": "AI Agent Development in Abu Dhabi",

@@ -202,7 +202,7 @@ const LASTMOD: Record<string, string> = {
   '/services/agentops':                                   '2026-08-31T18:33:27+00:00',
   '/services/agentops/what-is-agentops':                  '2026-08-31T18:33:27+00:00',
   '/services/ai-agent-security':                          '2026-08-31T18:33:27+00:00',
-  '/services/ai-agents':                                  '2026-08-02T13:53:23+00:00',
+  '/services/ai-agents':                                  '2026-12-30T12:00:00+00:00',
   '/services/ai-agents/abu-dhabi':                        '2026-08-02T13:39:32+00:00',
   '/services/ai-agents/agencies':                         '2026-08-02T14:15:55+00:00',
   '/services/ai-agents/architecture':                     '2026-08-02T13:52:02+00:00',
