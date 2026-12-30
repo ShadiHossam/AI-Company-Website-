@@ -93,7 +93,6 @@ export const GENERATED_ROUTES: readonly string[] = [
   '/ar/services/ai-automation/abu-dhabi',
   '/ar/services/ai-automation/accounting',
   '/ar/services/ai-automation/agencies',
-  '/ar/services/ai-automation/business',
   '/ar/services/ai-automation/dubai',
   '/ar/services/ai-automation/finance',
   '/ar/services/ai-automation/free-zone',
