@@ -138,7 +138,7 @@ const LASTMOD: Record<string, string> = {
   '/ar/services/vibe-coding/risks-and-limitations':       '2026-08-25T18:03:04+00:00',
   '/ar/services/vibe-coding/tools':                       '2026-08-25T18:03:04+00:00',
   '/ar/services/vibe-coding/vs-traditional-coding':       '2026-08-25T18:03:04+00:00',
-  '/ar/services/whatsapp-ai-automation':                  '2026-08-25T18:03:04+00:00',
+  '/ar/services/whatsapp-ai-automation':                  '2026-12-30T12:00:00+00:00',
   '/ar/services/whatsapp-ai-automation/business-api':     '2026-12-30T12:00:00+00:00',
   '/ar/terms':                                            '2026-08-23T07:01:18+00:00',
   '/blog':                                                '2026-07-19T06:21:05+00:00',
