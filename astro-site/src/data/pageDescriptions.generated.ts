@@ -441,8 +441,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "جاهزية البيانات للذكاء الاصطناعي: المراجعة التي يجب على الشركات الإماراتية الصغيرة والمتوسطة إجراؤها قبل الإنفاق على أي مشروع ذكاء اصطناعي."
   },
   "/ar/services/ai-training": {
-    "title": "تدريب وورش ذكاء اصطناعي لفرق العمل في الإمارات",
-    "description": "ورش تدريب عملية على الذكاء الاصطناعي من وكالة في دبي تخدم الفرق في كل الإمارات. برامج حسب الدور الوظيفي، حضورياً أو عن بُعد، مع ضمان رضا 100%."
+    "title": "تدريب على الذكاء الاصطناعي للشركات في دبي",
+    "description": "تدريب على الذكاء الاصطناعي لفريقكم في دبي والإمارات: ورش عملية حسب الوظيفة، بالعربية أو الإنجليزية، على مهام شركتكم، مع متابعة من Lenoo AI بعد 30 يوماً."
   },
   "/ar/services/arabic-ai": {
     "title": "الذكاء الاصطناعي العربي: وكلاء يتحدثون لهجة الخليج",
@@ -933,8 +933,8 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "Data readiness for AI: the audit UAE SMEs should run before spending on any AI project. Where your data lives, quality, structure, governance, and volume."
   },
   "/services/ai-training": {
-    "title": "AI Training & Workshops for UAE Teams",
-    "description": "Hands-on AI training workshops from a Dubai AI agency serving teams across the UAE. Role-specific programs, on-site or remote, 100% satisfaction guarantee."
+    "title": "AI Training Dubai | Corporate Workshops",
+    "description": "AI training Dubai teams can use at work: Lenoo AI runs corporate workshops by role, in Arabic or English, on your own tasks, with a check-in after 30 days."
   },
   "/services/arabic-ai": {
     "title": "Arabic AI: Building Agents That Actually Speak Gulf Arabic",
