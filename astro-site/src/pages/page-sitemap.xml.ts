@@ -14,9 +14,9 @@ const BASE = 'https://lenooai.com';
 // that would make every URL claim it changed on every deploy, which trains
 // Google to ignore lastmod for the whole site.
 const LASTMOD: Record<string, string> = {
-  '/':                                                    '2026-07-20T20:07:25+00:00',
+  '/':                                                    '2027-01-01T20:00:00+00:00',
   '/about':                                               '2026-07-19T12:51:47+00:00',
-  '/ar':                                                  '2026-07-19T12:51:47+00:00',
+  '/ar':                                                  '2027-01-01T20:00:00+00:00',
   '/ar/about':                                            '2026-08-25T18:03:04+00:00',
   '/ar/blog':                                             '2026-07-19T11:36:43+00:00',
   '/ar/careers':                                          '2026-08-25T18:03:04+00:00',
