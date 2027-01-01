@@ -19,7 +19,8 @@ GIT_SSH_REMOTE="git@github.com:ShadiHossam/AI-Company-Website-.git"
 # GitHub port 22 is refused from this host, so go through ssh.github.com:443.
 export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/id_ed25519_lenooai_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o HostName=ssh.github.com -o Port=443"
 
-exec > >(tee -a "$HOME/logs/lenoo-deploy.log") 2>&1
+# Plain append: this host has no /dev/fd, so `> >(tee ...)` does not work here.
+exec >> "$HOME/logs/lenoo-deploy.log" 2>&1
 log() { echo "[$(date '+%F %T %Z')] $*"; }
 log "=== deploy $TARGET ==="
 
