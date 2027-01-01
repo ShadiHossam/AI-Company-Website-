@@ -248,7 +248,7 @@ const LASTMOD: Record<string, string> = {
   '/services/ai-model-finetuning':                        '2026-07-19T12:51:47+00:00',
   '/services/ai-strategy':                                '2026-12-27T12:00:00+00:00',
   '/services/ai-strategy/data-readiness':                 '2026-08-31T18:33:27+00:00',
-  '/services/ai-training':                                '2026-12-30T12:00:00+00:00',
+  '/services/ai-training':                                '2027-01-01T12:00:00+00:00',
   '/services/arabic-ai':                                  '2026-08-31T18:33:27+00:00',
   '/services/arabic-ai/chatbots':                         '2026-08-31T18:33:27+00:00',
   '/services/arabic-ai/voice-agents':                     '2026-08-31T18:33:27+00:00',
