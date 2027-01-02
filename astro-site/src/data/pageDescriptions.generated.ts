@@ -5,12 +5,12 @@
 
 export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; description: string | null }>> = {
   "/": {
-    "title": "AI Agency in Dubai for UAE Businesses",
-    "description": "Lenoo AI is an AI agency in Dubai helping UAE businesses adopt AI and get real results: development, training, strategy, automation. 100% refund guarantee."
+    "title": "AI Agency Dubai | Agents, Automation & Training",
+    "description": "AI agency Dubai businesses can meet in person. Lenoo AI builds AI agents, chatbots and automation, trains your team and supports every project for 90 days."
   },
   "/about": {
     "title": "About Lenoo AI: The AI Team Behind UAE Businesses",
-    "description": "Lenoo AI is an AI agency in Dubai. We build custom AI solutions and train teams to use them, working with UAE businesses of every size across every industry."
+    "description": "Lenoo AI is an AI agency in Dubai. We build custom AI solutions and train teams to use them, for UAE businesses of every size."
   },
   "/ar": {
     "title": "وكالة الذكاء الاصطناعي في دبي للشركات الإماراتية",
@@ -18,7 +18,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/ar/about": {
     "title": "عن Lenoo AI: فريق الذكاء الاصطناعي وراء الشركات في الإمارات",
-    "description": "Lenoo AI وكالة ذكاء اصطناعي في دبي. نبني حلول ذكاء اصطناعي مخصصة وندرّب الفرق على استخدامها، ونعمل مع شركات الإمارات من كل الأحجام وفي كل القطاعات."
+    "description": "Lenoo AI وكالة ذكاء اصطناعي في دبي. نبني حلول ذكاء اصطناعي مخصصة وندرّب الفرق على استخدامها، لشركات الإمارات من كل الأحجام وفي كل القطاعات."
   },
   "/ar/careers": {
     "title": "وظائف في Lenoo AI: انضم إلى وكالة الذكاء الاصطناعي في دبي",
@@ -298,7 +298,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/ar/services/ai-agents/tools": {
     "title": "أدوات ومنصات وكلاء الذكاء الاصطناعي التي نبني بها",
-    "description": "أدوات بناء ومنصات وكلاء الذكاء الاصطناعي التي تنفذها Lenoo AI للعملاء الإماراتيين: n8n وGumloop وLindy وPipedream وSalesforce Agentforce."
+    "description": "أدوات بناء ومنصات وكلاء الذكاء الاصطناعي التي تنفذها Lenoo AI للشركات الإماراتية: n8n وGumloop وLindy وPipedream وSalesforce Agentforce."
   },
   "/ar/services/ai-agents/tools/gumloop": {
     "title": "وكلاء ذكاء اصطناعي مبنيون على Gumloop",
@@ -374,14 +374,14 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/ar/services/ai-automation/tools": {
     "title": "أدوات أتمتة الذكاء الاصطناعي التي ننفذها",
-    "description": "أدوات الأتمتة وRPA التي تنفذها Lenoo AI للعملاء الإماراتيين: Zapier وn8n وMake وPower Automate وUiPath والمزيد."
+    "description": "أدوات الأتمتة وRPA التي تنفذها Lenoo AI للشركات الإماراتية: Zapier وn8n وMake وPower Automate وUiPath والمزيد."
   },
   "/ar/services/ai-automation/tools/automation-anywhere": {
     "title": "تنفيذ Automation Anywhere في الإمارات",
     "description": "تنفذ Lenoo AI روبوتات Automation Anywhere RPA للمؤسسات الإماراتية الموحّدة أصلاً على المنصة، أو التي تقيّمها مقابل UiPath."
   },
   "/ar/services/ai-automation/tools/boomi": {
-    "title": "شريك تكامل Dell Boomi في الإمارات",
+    "title": "تكامل Dell Boomi في الإمارات",
     "description": "تنفذ Lenoo AI تكاملات Dell Boomi للمؤسسات الإماراتية التي تربط أنظمة محلية قديمة بتطبيقات سحابية حديثة."
   },
   "/ar/services/ai-automation/tools/make": {
@@ -401,7 +401,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "تنفذ Lenoo AI تدفقات Microsoft Power Automate للأعمال الإماراتية التي تعمل أصلاً على Microsoft 365، تربط Outlook وSharePoint وTeams وأكثر من 900 موصل."
   },
   "/ar/services/ai-automation/tools/uipath": {
-    "title": "شريك تنفيذ RPA لـ UiPath في الإمارات",
+    "title": "تنفيذ RPA عبر UiPath في الإمارات",
     "description": "تنفذ Lenoo AI أتمتة العمليات الروبوتية UiPath للمؤسسات الإماراتية، تبني وتصون روبوتات لعمليات خلفية عالية الحجم وقائمة على القواعد."
   },
   "/ar/services/ai-automation/tools/workato": {
@@ -638,7 +638,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/industries/marketing-agencies": {
     "title": "AI Automation for Marketing Agencies in the UAE",
-    "description": "Lenoo AI partners with UAE marketing agencies on white-label AI automation: content pipelines, client reporting, lead gen, and reseller-ready pricing."
+    "description": "Lenoo AI builds white-label AI automation for UAE marketing agencies: content pipelines, client reporting, lead gen, and reseller-ready pricing."
   },
   "/industries/marketing/analytics-attribution": {
     "title": "AI Marketing Analytics & Attribution in the UAE",
@@ -786,7 +786,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/services/ai-agents/tools": {
     "title": "AI Agent Tools & Platforms We Build With",
-    "description": "The AI agent builders and platforms Lenoo AI implements for UAE clients: n8n, Gumloop, Lindy, Pipedream, and Salesforce Agentforce."
+    "description": "The AI agent builders and platforms Lenoo AI implements for UAE businesses: n8n, Gumloop, Lindy, Pipedream, and Salesforce Agentforce."
   },
   "/services/ai-agents/tools/gumloop": {
     "title": "AI Agents Built on Gumloop",
@@ -866,14 +866,14 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
   },
   "/services/ai-automation/tools": {
     "title": "AI Automation Tools We Implement",
-    "description": "The automation and RPA tools Lenoo AI sets up for UAE clients: Zapier, n8n, Make, Power Automate, UiPath and more, and how to pick the right one."
+    "description": "The automation and RPA tools Lenoo AI sets up for UAE businesses: Zapier, n8n, Make, Power Automate, UiPath and more, and how to pick the right one."
   },
   "/services/ai-automation/tools/automation-anywhere": {
     "title": "Automation Anywhere Implementation in the UAE",
     "description": "Lenoo AI implements Automation Anywhere RPA bots for UAE enterprises already standardized on the platform, or evaluating it against UiPath."
   },
   "/services/ai-automation/tools/boomi": {
-    "title": "Dell Boomi Integration Partner in the UAE",
+    "title": "Dell Boomi Integration in the UAE",
     "description": "Lenoo AI implements Dell Boomi integrations for UAE enterprises connecting legacy on-premise systems with modern cloud applications."
   },
   "/services/ai-automation/tools/make": {
@@ -893,7 +893,7 @@ export const PAGE_DESCRIPTIONS: Readonly<Record<string, { title: string | null; 
     "description": "Lenoo AI implements Microsoft Power Automate flows for UAE businesses already running on Microsoft 365, connecting Outlook, SharePoint, Teams."
   },
   "/services/ai-automation/tools/uipath": {
-    "title": "UiPath RPA Implementation Partner in the UAE",
+    "title": "UiPath RPA Implementation in the UAE",
     "description": "Lenoo AI implements UiPath robotic process automation for UAE enterprises, building and maintaining bots for high-volume, rules-based back-office processes."
   },
   "/services/ai-automation/tools/workato": {
